@@ -868,10 +868,6 @@ namespace perlin {
                 m = m * T(side * f3 * 0.6f, f3 * -0.5f, 0.0f) * Ry(side * f3 * 90.0f) * Rx(f3 * 10.0f) *
                     Rz(side * f3 * 30.0f);
                 m = m * T(side * 0.56f, -0.52f + equip * -0.6f, -0.72f);
-            } else if (!anim::ClassicFirstPerson(in.bedrockAnimations)) {
-                m = m * entity::bedrock::ItemTransform(swing, equip, !rightArm);
-                if (nativeConsume && !rightArm)
-                    m = m * kMirrorX;
             } else {
                 m = m * T(side * (-0.4f * std::sin(sq * kPi)), 0.2f * std::sin(sq * kPi * 2.0f),
                           -0.2f * std::sin(swing * kPi));
@@ -909,7 +905,7 @@ namespace perlin {
         if (!model.valid)
             return;
         const itemdisplay::Entry& display = itemdisplay::Lookup(item.name, item.aux, context);
-        const bool leftHand = !rightArm && !nativeConsume;
+        const bool leftHand = !rightArm && (!nativeConsume && eatTicks > 0 && activeHand);
         if (display.found) {
             // ItemTransform.apply for the first-person context, exactly: an item without one (NO_TRANSFORM)
             // is only recentred. The user's hand scale sits between the transform and the recentring.

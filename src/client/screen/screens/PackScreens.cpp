@@ -77,11 +77,25 @@ namespace perlin::ui {
         return l;
     }
 
+    SubpackPopupLayout ComputeSubpackPopupLayout(const PackScreenLayout& l, int rowIndex, float scroll,
+                                                 int optionCount, int guiH) {
+        SubpackPopupLayout p;
+        const float sbS = l.maxScrollB > 0 ? 6.0f : 0.0f;
+        p.w = std::min(160.0f, std::max(80.0f, l.panelW - sbS - 4.0f));
+        p.h = 2.0f + static_cast<float>(optionCount) * SubpackPopupLayout::kRowH;
+        p.x = l.rightX + l.panelW - sbS - 2.0f - p.w;
+        const float rowY = l.RowY(rowIndex, scroll);
+        p.y = rowY + 34.0f + p.h <= static_cast<float>(guiH) - 4.0f
+                  ? rowY + 34.0f
+                  : std::max(0.0f, rowY - p.h);
+        return p;
+    }
+
     SceneDoc BuildPackScreen(const std::vector<PackEntry>& available, const std::vector<PackEntry>& selected,
                              const std::string& title, const std::string& subtitle,
                              const std::string& availableLabel, const std::string& selectedLabel,
                              const std::string& open, const std::string& done, float scrollA, float scrollB,
-                             int guiW, int guiH) {
+                             int guiW, int guiH, int subpackOpen) {
         const PackScreenLayout l = ComputePackScreenLayout(static_cast<int>(available.size()),
                                                            static_cast<int>(selected.size()), guiW, guiH);
         const float h = l.bottom - l.top;
@@ -119,14 +133,33 @@ namespace perlin::ui {
                 if (y + l.rowH < 0.0f || y > h)
                     continue;
                 const PackEntry& e = items[static_cast<size_t>(i)];
-                const float textW = l.panelW - 44.0f - (maxScroll > 0 ? 8.0f : 0.0f);
-                kit::Box(b, 2, y, l.panelW - 4.0f - (maxScroll > 0 ? 6.0f : 0.0f), 34, "prow",
-                         std::string(1, prefix) + "p" + std::to_string(i));
+                const float sbW = maxScroll > 0 ? 6.0f : 0.0f;
+                const float rowW = l.panelW - 4.0f - sbW;
+                const float gearReserve = e.hasSubpacks ? 15.0f : 0.0f;
+                const float textW = l.panelW - 44.0f - (maxScroll > 0 ? 8.0f : 0.0f) - gearReserve;
+                kit::Box(b, 2, y, rowW, 34, "prow", std::string(1, prefix) + "p" + std::to_string(i));
                 Img(b, e.icon, 4, y + 1, 32);
-                FormattedText(b, 40, y + 2, textW, e.name);
+                const std::string displayName =
+                    e.hasSubpacks && !e.subpackLabel.empty() ? e.name + " [" + e.subpackLabel + "]" : e.name;
+                FormattedText(b, 40, y + 2, textW, displayName);
                 SceneNode& wrap = kit::Label(b, 40, y + 13, textW, "wrap", kit::Formatted(e.desc), "2");
                 wrap.h = 18;
                 const std::string id = std::string(1, prefix) + std::to_string(i);
+                if (e.hasSubpacks) {
+                    const float gx = rowW - 12.0f;
+                    const float gy = y + 2.0f;
+                    const bool isOpen = (prefix == 's' && subpackOpen == i);
+                    kit::Begin(b, gx, gy, 12, 12, "btn", id + "g", "8");
+                    kit::Rect(b, 0, 0, 12, 12, isOpen ? "#e0e0e0" : "#808080", "0");
+                    kit::Rect(b, 1, 1, 10, 10, isOpen ? "#3e3e3e" : "#1f1f1f", "0");
+                    kit::Rect(b, 1, 1, 10, 10, "#404040", "1", "h");
+                    // Simple pixel gear glyph centered in the 12x12 button.
+                    kit::Rect(b, 5, 2, 2, 8, "#ffffff", "2");
+                    kit::Rect(b, 2, 5, 8, 2, "#ffffff", "2");
+                    kit::Rect(b, 3, 3, 6, 6, "#ffffff", "2");
+                    kit::Rect(b, 5, 5, 2, 2, isOpen ? "#3e3e3e" : "#1f1f1f", "3");
+                    b.End();
+                }
                 const auto zone = [&](const std::string& zid, float zx, float zy, float zw, float zh,
                                       char dir, float cx, float cy) {
                     kit::Begin(b, zx, zy, zw, zh, "zone", zid);
@@ -158,6 +191,34 @@ namespace perlin::ui {
         column(selected, l.rightX, scrollB, l.maxScrollB, selectedLabel, 's');
         Btn(b, "packopen", l.openX, l.btnY, l.btnW, open, false);
         Btn(b, "packdone", l.doneX, l.btnY, l.btnW, done, false);
+        if (subpackOpen >= 0 && subpackOpen < static_cast<int>(selected.size())) {
+            const PackEntry& e = selected[static_cast<size_t>(subpackOpen)];
+            if (e.hasSubpacks) {
+                const int optionCount = 1 + static_cast<int>(e.subpackNames.size());
+                const SubpackPopupLayout pop =
+                    ComputeSubpackPopupLayout(l, subpackOpen, scrollB, optionCount, guiH);
+                kit::Begin(b, pop.x, pop.y, pop.w, pop.h, "", "", "30");
+                kit::Rect(b, 0, 0, pop.w, pop.h, "#a0a0a0", "0");
+                kit::Rect(b, 1, 1, pop.w - 2, pop.h - 2, "#151515", "0");
+                for (int j = 0; j < optionCount; j++) {
+                    const std::string optLabel = j == 0 ? "Default" : e.subpackNames[static_cast<size_t>(j - 1)];
+                    const bool chosen = (j == 0 && e.selectedSubpack < 0) ||
+                                        (j > 0 && e.selectedSubpack == j - 1);
+                    kit::Begin(b, 1, 1 + static_cast<float>(j) * SubpackPopupLayout::kRowH, pop.w - 2,
+                               SubpackPopupLayout::kRowH, "btn", "sp" + std::to_string(j), "1");
+                    kit::Rect(b, 0, 0, pop.w - 2, SubpackPopupLayout::kRowH, "#555555", "1", "h");
+                    kit::Label(b, 16, 5, pop.w - 22, "txt blab clip", kit::Plain(optLabel), "2").h = 10;
+                    if (chosen) {
+                        kit::Rect(b, 4, 8, 2, 1, "#ffffff", "2");
+                        kit::Rect(b, 5, 9, 2, 1, "#ffffff", "2");
+                        for (int k = 0; k < 4; k++)
+                            kit::Rect(b, 7 + k, 8 - k, 1, 1, "#ffffff", "2");
+                    }
+                    b.End();
+                }
+                b.End();
+            }
+        }
         return doc;
     }
 

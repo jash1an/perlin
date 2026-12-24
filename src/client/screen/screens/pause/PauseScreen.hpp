@@ -164,6 +164,10 @@ namespace perlin::ui {
         std::string name, desc, icon;
         bool movable = false;
         bool canSelect = false, canUnselect = false, canUp = false, canDown = false;
+        bool hasSubpacks = false;
+        std::string subpackLabel;
+        std::vector<std::string> subpackNames;
+        int selectedSubpack = -1;
     };
     struct PackScreenLayout {
         float panelW = 200, leftX = 0, rightX = 0, top = 36, bottom = 0, rowH = 36, btnY = 0, btnW = 200,
@@ -173,12 +177,19 @@ namespace perlin::ui {
             return top + 2.0f + static_cast<float>(i) * rowH - scroll;
         }
     };
+    struct SubpackPopupLayout {
+        float x = 0, y = 0, w = 0, h = 0;
+        static constexpr float kRowH = 18.0f;
+    };
     PackScreenLayout ComputePackScreenLayout(int available, int selected, int guiW, int guiH);
+    SubpackPopupLayout ComputeSubpackPopupLayout(const PackScreenLayout& l, int rowIndex, float scroll,
+                                                 int optionCount, int guiH);
     ui::SceneDoc BuildPackScreen(const std::vector<PackEntry>& available,
                                  const std::vector<PackEntry>& selected, const std::string& title,
                                  const std::string& subtitle, const std::string& availableLabel,
                                  const std::string& selectedLabel, const std::string& open,
-                                 const std::string& done, float scrollA, float scrollB, int guiW, int guiH);
+                                 const std::string& done, float scrollA, float scrollB, int guiW, int guiH,
+                                 int subpackOpen = -1);
 
     struct ShaderScreenLayout {
         float colX = 0, colW = 300, listTop = 32, listBottom = 0, rowH = 22, contentH = 0, maxScroll = 0;
@@ -366,6 +377,7 @@ namespace perlin::screen {
             TimePoint foundAt;
             std::vector<std::string> pending;
             bool pendingInit = false;
+            int subpackOpen = -1;
             std::vector<std::string> modRowTips;
         } packUi;
 

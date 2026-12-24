@@ -37,6 +37,7 @@ namespace perlin::screen {
         services.commitTexturePacks();
         services.options.Save();
         packUi.shaderPendingInit = false;
+        packUi.subpackOpen = -1;
         if (this->view == 4)
             this->view = 0;
         else
@@ -136,6 +137,20 @@ namespace perlin::screen {
             e.canUnselect = true;
             e.canUp = i > 0;
             e.canDown = true;
+            if (m.subpacks.size() > 1) {
+                e.hasSubpacks = true;
+                const auto it = services.options.packSubpacks.find(name);
+                const std::string chosen = (it != services.options.packSubpacks.end()) ? it->second : "";
+                for (size_t s = 0; s < m.subpacks.size(); s++) {
+                    const std::string label =
+                        EnsureUtf8(m.subpacks[s].name.empty() ? m.subpacks[s].folderName : m.subpacks[s].name);
+                    e.subpackNames.push_back(label);
+                    if (!chosen.empty() && m.subpacks[s].folderName == chosen) {
+                        e.selectedSubpack = static_cast<int>(s);
+                        e.subpackLabel = label;
+                    }
+                }
+            }
             sel.push_back(e);
         }
         {
@@ -162,10 +177,15 @@ namespace perlin::screen {
                                                                    static_cast<int>(sel.size()), guiW, guiH);
         const bool overLeft = inside(l.leftX, l.top, l.panelW, l.bottom - l.top);
         const bool overRight = inside(l.rightX, l.top, l.panelW, l.bottom - l.top);
-        if (overLeft)
+        if (overLeft) {
             packUi.scrollActive -= wheel;
-        else if (overRight)
+            if (wheel != 0.0f)
+                packUi.subpackOpen = -1;
+        } else if (overRight) {
             packUi.scrollAvailable -= wheel;
+            if (wheel != 0.0f)
+                packUi.subpackOpen = -1;
+        }
         packUi.scrollActive = std::clamp(packUi.scrollActive, 0.0f, l.maxScrollA);
         packUi.scrollAvailable = std::clamp(packUi.scrollAvailable, 0.0f, l.maxScrollB);
         const float h = l.bottom - l.top;
@@ -177,14 +197,18 @@ namespace perlin::screen {
             click = false;
         if (packUi.scrollB.Update(rightBar, gx, gy, click, down, packUi.scrollAvailable))
             click = false;
+        if (packUi.subpackOpen >= static_cast<int>(packUi.pending.size()))
+            packUi.subpackOpen = -1;
         std::string signature = std::to_string(guiW) + "x" + std::to_string(guiH) + "p" +
                                 std::to_string(static_cast<int>(packUi.scrollActive)) + "," +
-                                std::to_string(static_cast<int>(packUi.scrollAvailable));
+                                std::to_string(static_cast<int>(packUi.scrollAvailable)) + "o" +
+                                std::to_string(packUi.subpackOpen);
         for (const auto& e : avail)
             signature += "|" + e.name + e.desc + e.icon;
         signature += "#";
         for (const auto& e : sel)
-            signature += "|" + e.name + e.desc + e.icon + (e.canUp ? "u" : "");
+            signature += "|" + e.name + e.desc + e.icon + (e.canUp ? "u" : "") +
+                         (e.hasSubpacks ? "g" + std::to_string(e.selectedSubpack) + e.subpackLabel : "");
         if (signature != optionsUi.signature || !hud.Overlay().HasOverlay()) {
             optionsUi.signature = signature;
             SubmitPackOverlay(
@@ -195,13 +219,37 @@ namespace perlin::screen {
                     i18n::TrOr("perlin.packs.available", "Available"),
                     i18n::TrOr("perlin.packs.selected", "Selected"),
                     i18n::TrOr("perlin.packs.openFolder", "Open Pack Folder"), i18n::TrOr("gui.done", "Done"),
-                    packUi.scrollActive, packUi.scrollAvailable, guiW, guiH),
+                    packUi.scrollActive, packUi.scrollAvailable, guiW, guiH, packUi.subpackOpen),
                 "resource packs");
         }
         hud.Overlay().MouseMove(gx, gy);
         hud.UpdateOverlay(fbW, fbH, services.options.guiScale);
         if (click) {
             const float sbA = l.maxScrollA > 0 ? 6.0f : 0.0f, sbS = l.maxScrollB > 0 ? 6.0f : 0.0f;
+            if (packUi.subpackOpen >= 0 && packUi.subpackOpen < static_cast<int>(packUi.pending.size())) {
+                const std::string& openName = packUi.pending[static_cast<size_t>(packUi.subpackOpen)];
+                const PackMeta& openMeta = PackMetaFor(dir, openName);
+                const int optionCount = 1 + static_cast<int>(openMeta.subpacks.size());
+                const ui::SubpackPopupLayout pop = ui::ComputeSubpackPopupLayout(
+                    l, packUi.subpackOpen, packUi.scrollAvailable, optionCount, guiH);
+                if (inside(pop.x, pop.y, pop.w, pop.h) && gy >= pop.y + 1.0f) {
+                    const int j = static_cast<int>((gy - pop.y - 1.0f) / ui::SubpackPopupLayout::kRowH);
+                    if (j == 0) {
+                        services.options.packSubpacks.erase(openName);
+                        services.options.Save();
+                        services.applyTexturePacks();
+                    } else if (j >= 1 && j <= static_cast<int>(openMeta.subpacks.size())) {
+                        services.options.packSubpacks[openName] =
+                            openMeta.subpacks[static_cast<size_t>(j - 1)].folderName;
+                        services.options.Save();
+                        services.applyTexturePacks();
+                    }
+                }
+                packUi.subpackOpen = -1;
+                optionsUi.signature.clear();
+                this->leftDown = down;
+                return;
+            }
             bool changed = false;
             if (inside(l.openX, l.btnY, l.btnW, 20.0f)) {
                 OpenPackFolder(dir);
@@ -212,9 +260,20 @@ namespace perlin::screen {
             } else if (gy >= l.top && gy < l.bottom) {
                 for (int i = 0; i < static_cast<int>(packUi.pending.size()) && !changed; i++) {
                     const float y = l.RowY(i, packUi.scrollAvailable);
+                    if (!inside(l.rightX, l.top, l.panelW - sbS, l.bottom - l.top))
+                        continue;
+                    if (sel[static_cast<size_t>(i)].hasSubpacks) {
+                        const float rowW = l.panelW - 4.0f - sbS;
+                        const float gearX = l.rightX + rowW - 12.0f;
+                        const float gearY = y + 2.0f;
+                        if (inside(gearX, gearY, 12.0f, 12.0f)) {
+                            packUi.subpackOpen = (packUi.subpackOpen == i ? -1 : i);
+                            changed = true;
+                            break;
+                        }
+                    }
                     const float ix = l.rightX + 4.0f, iy = y + 1.0f;
-                    if (!inside(ix, iy, 32.0f, 32.0f) ||
-                        !inside(l.rightX, l.top, l.panelW - sbS, l.bottom - l.top))
+                    if (!inside(ix, iy, 32.0f, 32.0f))
                         continue;
                     const float jx = gx - ix, jy = gy - iy;
                     if (jx < 16.0f) {
@@ -227,6 +286,7 @@ namespace perlin::screen {
                         std::swap(packUi.pending[static_cast<size_t>(i)],
                                   packUi.pending[static_cast<size_t>(i + 1)]);
                     }
+                    packUi.subpackOpen = -1;
                     changed = true;
                 }
                 for (int i = 0; i < static_cast<int>(avail.size()) && !changed; i++)

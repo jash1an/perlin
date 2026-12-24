@@ -69,7 +69,7 @@ namespace perlin::packs {
 
             if (levelRenderer)
                 levelRenderer->WaitAssetJob();
-            texturePack.OpenStack(paths::DataDir() + "/texturepacks", stack, error);
+            texturePack.OpenStack(paths::DataDir() + "/texturepacks", stack, error, options.packSubpacks);
             if (!error.empty())
                 Log("textures", "{} (using default textures)", error);
         }

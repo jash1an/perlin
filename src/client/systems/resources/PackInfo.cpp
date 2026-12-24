@@ -214,6 +214,24 @@ namespace perlin {
                         }
                     }
                 }
+                if (const json::Value* subpacks = json.Find("subpacks"); subpacks && subpacks->IsArray()) {
+                    for (const auto& entry : subpacks->ArrayOrEmpty()) {
+                        if (!entry.IsObject())
+                            continue;
+                        Subpack sp;
+                        if (const json::Value* fn = entry.Find("folder_name"))
+                            sp.folderName = fn->StringOrEmpty();
+                        if (sp.folderName.empty())
+                            continue;
+                        if (const json::Value* n = entry.Find("name"))
+                            sp.name = n->StringOr(sp.folderName);
+                        else
+                            sp.name = sp.folderName;
+                        if (const json::Value* mt = entry.Find("memory_tier"))
+                            sp.memoryTier = static_cast<int>(mt->NumberOr(0));
+                        meta.subpacks.push_back(std::move(sp));
+                    }
+                }
         } else if (src.Read("pack.json", text)) {
             json::Value json;
             std::string error;

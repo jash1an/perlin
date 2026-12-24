@@ -110,6 +110,7 @@ namespace perlin {
             std::string sprintMode = "hold";
             std::string sneakMode = "hold";
             std::vector<std::string> texturePacks;
+            std::map<std::string, std::string> packSubpacks;
             std::vector<std::string> disabledMods;
             std::vector<std::string> approvedMods;
             bool hotReload = true;
@@ -293,6 +294,7 @@ namespace perlin {
                       o.sprintMode,
                       o.sneakMode,
                       o.texturePacks,
+                      o.packSubpacks,
                       o.disabledMods,
                       o.approvedMods,
                       o.hotReload,
@@ -358,6 +360,7 @@ namespace perlin {
         o.entityDamageTint = stored.entityDamageTint;
         o.texturePack = stored.texturePack;
         o.texturePacks = stored.texturePacks;
+        o.packSubpacks = stored.packSubpacks;
         if (o.texturePacks.empty() && !stored.texturePack.empty())
             o.texturePacks.push_back(stored.texturePack);
         o.disabledMods = stored.disabledMods;
@@ -600,6 +603,7 @@ namespace perlin {
                       sprintMode,
                       sneakMode,
                       texturePacks,
+                      packSubpacks,
                       disabledMods,
                       approvedMods,
                       hotReload,

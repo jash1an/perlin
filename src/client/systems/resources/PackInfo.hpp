@@ -5,6 +5,12 @@
 #include <filesystem>
 
 namespace perlin {
+    struct Subpack {
+        std::string folderName;
+        std::string name;
+        int memoryTier = 0;
+    };
+
     struct PackMeta {
         std::string name;
         std::string description;
@@ -13,6 +19,7 @@ namespace perlin {
         bool hasManifest = false;
         bool hasIcon = false;
         Texture icon;
+        std::vector<Subpack> subpacks;
     };
 
     PackMeta ReadPackMeta(const std::filesystem::path& path, const std::string& language = "en_US");

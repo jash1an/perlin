@@ -152,6 +152,8 @@ namespace perlin {
         bool showHud = true;
         std::string texturePack;
         std::vector<std::string> texturePacks;
+        // Per-pack selected subpack folder_name (pack name -> subpack folder_name).
+        std::map<std::string, std::string> packSubpacks;
         std::vector<std::string> disabledMods;
         std::vector<std::string> approvedMods;
         bool hotReload = true;

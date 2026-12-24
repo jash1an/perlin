@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <atomic>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -16,7 +17,7 @@ namespace perlin {
 
         bool Open(const std::string& packsDir, const std::string& name, std::string& error);
         bool OpenStack(const std::string& packsDir, const std::vector<std::string>& names,
-                       std::string& error);
+                       std::string& error, const std::map<std::string, std::string>& subpacks = {});
         void Close();
         // A server resource pack (Java S48): the top pack of every stack until cleared.
         void SetServerOverlay(std::string path);

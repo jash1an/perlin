@@ -229,7 +229,7 @@ namespace perlin {
     }
 
     bool TexturePack::OpenStack(const std::string& packsDir, const std::vector<std::string>& names,
-                                std::string& error) {
+                                std::string& error, const std::map<std::string, std::string>& subpacks) {
         std::lock_guard lock(impl->mutex);
         generation++;
         // Runtime layers are highest priority and remain mounted across user pack reloads.
@@ -250,8 +250,17 @@ namespace perlin {
         for (const std::string& name : names) {
             if (name.empty())
                 continue;
+            const fs::path packPath = fs::path(packsDir) / name;
+            if (const auto it = subpacks.find(name); it != subpacks.end() && !it->second.empty()) {
+                const fs::path subPath = packPath / "subpacks" / it->second;
+                std::error_code ec;
+                if (fs::is_directory(subPath, ec)) {
+                    std::string subErr;
+                    OpenPackLayers(impl->layers, subPath, name + "/subpacks/" + it->second, subErr);
+                }
+            }
             std::string one;
-            if (!OpenPackLayers(impl->layers, fs::path(packsDir) / name, name, one))
+            if (!OpenPackLayers(impl->layers, packPath, name, one))
                 error += (error.empty() ? "" : "; ") + one;
         }
         return !impl->layers.empty();

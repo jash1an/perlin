@@ -77,8 +77,11 @@ namespace perlin {
         }
         if (fbW <= 0 || fbH <= 0 || deps.replayHidesHud())
             return;
+        const bool onScreen = CurrentScreen() != abi::Screen::None;
         for (const auto& layer : layers) {
             if ((layer.z < abi::kGfxScreenZ) != hudBand || !layer.visible || !layer.data)
+                continue;
+            if (layer.name.starts_with("screen:") ? !onScreen : onScreen)
                 continue;
             auto& cached = modGfxCache[layer.plugin + "/" + layer.name];
             if (cached.serial != layer.serial || cached.streaming != layer.streaming) {

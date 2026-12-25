@@ -65,7 +65,7 @@ namespace perlin {
 
         struct ScreenFlags {
             bool death = false, inventory = false, workbench = false, pause = false, disconnect = false,
-                 editor = false;
+                 editor = false, form = false;
             int pauseView = 0;
         };
         struct FrameStats {

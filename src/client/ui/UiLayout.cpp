@@ -5,7 +5,9 @@
 
 namespace perlin::ui {
     namespace {
-        constexpr int kMaxAnimationPasses = 8;
+        // Cap same-frame animation replay passes so cyclic or long chains in a pack
+        // cannot multiply HUD layout cost by 8x in a single frame.
+        constexpr int kMaxAnimationPasses = 2;
 
         constexpr size_t kRecentTemplates = 128;
 

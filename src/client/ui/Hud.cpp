@@ -80,6 +80,37 @@ namespace perlin::ui {
         return true;
     }
 
+    bool RestoreHotbar(UiLibrary& library, Node& root, const std::vector<std::string>& missing) {
+        const bool missingHotbar = std::ranges::any_of(missing, [](const std::string& name) {
+            return name.find("hotbar") != std::string::npos;
+        });
+        if (!missingHotbar)
+            return false;
+        const auto hasHotbar = [](const auto& self, const Node& node) -> bool {
+            if (node.name == "hotbar_grid" || node.name == "hotbar_panel")
+                return true;
+            const auto has = [&](const auto& child) {
+                return child && self(self, *child);
+            };
+            return has(node.gridTemplate) || std::ranges::any_of(node.children, has) ||
+                   std::ranges::any_of(node.factoryControls, has, &FactoryControl::second);
+        };
+        if (hasHotbar(hasHotbar, root))
+            return false;
+        BuildReport report;
+        auto hotbar = BuildTree(library, "hud.centered_gui_elements_at_bottom_middle",
+                                EngineRootVariables(), report, true);
+        if (!hotbar)
+            hotbar = BuildTree(library, "hud.hotbar_panel", EngineRootVariables(), report, true);
+        if (!hotbar)
+            return false;
+        hotbar->props.Set("layer", json::Value(2));
+        if (!root.childBindingOrder.empty())
+            root.childBindingOrder.push_back(root.children.size());
+        root.children.push_back(std::move(hotbar));
+        return true;
+    }
+
     std::vector<std::string> ExtractPackUi(const std::string& dataDir, const std::string& folder) {
         const TexturePack& pack = TexturePack::Instance();
         const fs::path root = fs::path(dataDir) / "cache" / folder;
@@ -315,6 +346,8 @@ namespace perlin::ui {
         if (ready->tree) {
             if (RestoreOverlays(library, *ready->tree))
                 Log("ui", "the pack replaced the HUD content, restored Perlin's overlays");
+            if (RestoreHotbar(library, *ready->tree, report.missingControls))
+                Log("ui", "the pack HUD is missing the hotbar, restored Perlin's hotbar");
             PrepareHudBindings(*ready->tree);
             BuildReport crossReport;
             ready->crosshair = BuildTree(library, "hud_crosshair.hud_crosshair_screen", EngineRootVariables(),

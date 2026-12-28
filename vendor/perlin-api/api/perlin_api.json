@@ -1,6 +1,6 @@
 {
  "api": "perlin",
- "version": 21,
+ "version": 23,
  "tags": [
   {
    "name": "doc",
@@ -174,8 +174,8 @@
    "type": "u32",
    "value": {
     "kind": "int",
-    "value": 21,
-    "text": "21"
+    "value": 23,
+    "text": "23"
    },
    "tags": [
     {
@@ -30688,6 +30688,2078 @@
    ]
   },
   {
+   "name": "PostEffectPass",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Custom post-processing shader pass in the client render pipeline"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "shader",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "enabled",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "order",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "intensity",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "params",
+     "type": {
+      "generic": "list",
+      "args": [
+       "f32"
+      ]
+     },
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "DynamicLight",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Plugin-owned dynamic colored point light"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "r",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "g",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "b",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "radius",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "intensity",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "flicker",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "RaycastHit",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Result of an arbitrary world raycast"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "hit",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "kind",
+     "type": "AimKind",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockX",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockY",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockZ",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "face",
+     "type": "Face",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "entity",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "distance",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockName",
+     "type": "string",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "BiomeSample",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Biome properties sampled at a world position"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "name",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "temperature",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "rainfall",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "waterColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "fogColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "skyColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "RegionLightSample",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Block and sky light levels sampled at a world position"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "blockLight",
+     "type": "u8",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "skyLight",
+     "type": "u8",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "CameraKeyframe",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Single keyframe in a cinematic camera path"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "timeMs",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "yaw",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "pitch",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "roll",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "fov",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "easing",
+     "type": "string",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "AudioDspPreset",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Real-time DSP effect parameters for an audio bus"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "lowpassHz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "highpassHz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "reverbWet",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "reverbDecay",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "echoDelayMs",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "echoFeedback",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "pitchShift",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ParticleBurst",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Colored and scaled particle burst descriptor"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "particle",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "vx",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "vy",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "vz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "spread",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "count",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "scale",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "r",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "g",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "b",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "a",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "lifetimeMs",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "WorldDecal",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Projected decal anchored to a block surface"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "texture",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "face",
+     "type": "Face",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "size",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "rotation",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "alpha",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "lifetimeMs",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "EventPluginBusMessage",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Namespaced message delivered over the mod-to-mod bus"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "sender",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "topic",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "payload",
+     "type": "bytes",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PostEffectSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "pass",
+     "type": "PostEffectPass",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PostEffectSetResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "ok",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PostEffectRemoveRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PostEffectListResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "passes",
+     "type": {
+      "generic": "list",
+      "args": [
+       "PostEffectPass"
+      ]
+     },
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "DynamicLightSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "light",
+     "type": "DynamicLight",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "DynamicLightRemoveRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientRaycastRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "dx",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "dy",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "dz",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "maxDistance",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "includeEntities",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "includeFluids",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientRaycastResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "result",
+     "type": "RaycastHit",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientBiomeGetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "x",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientBiomeGetResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "biome",
+     "type": "BiomeSample",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientLightSampleRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "x",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientLightSampleResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "light",
+     "type": "RegionLightSample",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "CameraPathPlayRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "keyframes",
+     "type": {
+      "generic": "list",
+      "args": [
+       "CameraKeyframe"
+      ]
+     },
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "loop",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "relative",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "CameraPathPlayResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "handle",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "CameraPathStopRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "handle",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "CameraShakeRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "intensity",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "durationMs",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "frequency",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "AudioDspSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "category",
+     "type": "AudioCategory",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "preset",
+     "type": "AudioDspPreset",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "AudioDspClearRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "category",
+     "type": "AudioCategory",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ParticleBurstSpawnRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "burst",
+     "type": "ParticleBurst",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "WorldDecalSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "decal",
+     "type": "WorldDecal",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "WorldDecalRemoveRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PluginBusPublishRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "topic",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "payload",
+     "type": "bytes",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PluginBusPublishResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "delivered",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "PluginBusSubscribeRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "topic",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "enabled",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "BoneTransform",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Local transform override for an actor bone"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "bone",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "tx",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "ty",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "tz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "rx",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "ry",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "rz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sx",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sy",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "CustomProjectile",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Server-authoritative custom physics projectile"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "vx",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "vy",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "vz",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "gravity",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "radius",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "bounces",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "owner",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "tag",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "trailParticle",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "lifetimeMs",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "EventProjectileHit",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Raised when a custom server projectile hits a block or entity"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "tag",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "kind",
+     "type": "AimKind",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "entity",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockX",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockY",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockZ",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "face",
+     "type": "Face",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "BlockVolume",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Axis-aligned block volume in a server dimension"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "x1",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y1",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z1",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x2",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y2",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z2",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "dimension",
+     "type": "Dimension",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "AtmosphereOverride",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Client sky, fog, sun, star, and cloud overrides"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "skyTopColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "skyHorizonColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "fogColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "fogStart",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "fogEnd",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sunColor",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sunSize",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "starBrightness",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "cloudHeight",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "SpatialEmitter",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Persistent 3D audio emitter attached to a position or entity"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sound",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "category",
+     "type": "AudioCategory",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "entity",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "volume",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "pitch",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "range",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "loop",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "WorldWaypoint",
+   "synthetic": false,
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Client-side in-world HUD waypoint marker"
+     ]
+    }
+   ],
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "f64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "color",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "icon",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "maxDistance",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "showDistance",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ActorBoneOverrideSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "actor",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "bones",
+     "type": {
+      "generic": "list",
+      "args": [
+       "BoneTransform"
+      ]
+     },
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ActorBoneOverrideClearRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "actor",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ActorTintSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "actor",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "r",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "g",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "b",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "a",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "emissive",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ActorScaleSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "actor",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sx",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sy",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "sz",
+     "type": "f32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerCustomProjectileSpawnRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "projectile",
+     "type": "CustomProjectile",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerCustomProjectileSpawnResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerCustomProjectileRemoveRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeFillRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "volume",
+     "type": "BlockVolume",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blockName",
+     "type": "string",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "replaceOnly",
+     "type": "string",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeFillResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "changed",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "undoHandle",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeCopyRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "volume",
+     "type": "BlockVolume",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeCopyResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "blueprint",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "blocks",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumePasteRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "blueprint",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "dimension",
+     "type": "Dimension",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "x",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "y",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "z",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "rotation",
+     "type": "i32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "skipAir",
+     "type": "bool",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumePasteResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "changed",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    },
+    {
+     "name": "undoHandle",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeUndoRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "undoHandle",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeUndoResponse",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "restored",
+     "type": "u32",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientAtmosphereSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "atmosphere",
+     "type": "AtmosphereOverride",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "AudioEmitterSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "emitter",
+     "type": "SpatialEmitter",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "AudioEmitterRemoveRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "u64",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientWaypointSetRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "waypoint",
+     "type": "WorldWaypoint",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "ClientWaypointRemoveRequest",
+   "synthetic": true,
+   "tags": [],
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "default": null,
+     "tags": []
+    }
+   ]
+  },
+  {
    "name": "TimerSpec",
    "synthetic": false,
    "tags": [
@@ -47315,6 +49387,1546 @@
      ]
     }
    ]
+  },
+  {
+   "name": "PostEffectSet",
+   "id": 39168,
+   "request": "PostEffectSetRequest",
+   "response": "PostEffectSetResponse",
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Register or update a custom post-processing shader pass"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PostEffectRemove",
+   "id": 39169,
+   "request": "PostEffectRemoveRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Remove a custom post-processing shader pass"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PostEffectList",
+   "id": 39170,
+   "request": null,
+   "response": "PostEffectListResponse",
+   "hosts": [
+    "client"
+   ],
+   "permissions": [],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "List active post-processing shader passes"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "DynamicLightSet",
+   "id": 39171,
+   "request": "DynamicLightSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Create or update a plugin-owned dynamic colored point light"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "DynamicLightRemove",
+   "id": 39172,
+   "request": "DynamicLightRemoveRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Remove a dynamic light by id"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "DynamicLightClear",
+   "id": 39173,
+   "request": null,
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Clear all plugin-owned dynamic lights"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientRaycast",
+   "id": 39174,
+   "request": "ClientRaycastRequest",
+   "response": "ClientRaycastResponse",
+   "hosts": [
+    "client"
+   ],
+   "permissions": [],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Cast an arbitrary ray through the client world"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientBiomeGet",
+   "id": 39175,
+   "request": "ClientBiomeGetRequest",
+   "response": "ClientBiomeGetResponse",
+   "hosts": [
+    "client"
+   ],
+   "permissions": [],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Sample biome properties at a world position"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientLightSample",
+   "id": 39176,
+   "request": "ClientLightSampleRequest",
+   "response": "ClientLightSampleResponse",
+   "hosts": [
+    "client"
+   ],
+   "permissions": [],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Query block and sky light levels at a world position"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CameraPathPlay",
+   "id": 39177,
+   "request": "CameraPathPlayRequest",
+   "response": "CameraPathPlayResponse",
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "camera"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Play a keyframed cinematic camera path"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CameraPathStop",
+   "id": 39178,
+   "request": "CameraPathStopRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "camera"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Stop an active camera path"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CameraShake",
+   "id": 39179,
+   "request": "CameraShakeRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "camera"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Trigger a procedural decaying camera shake"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AudioDspSet",
+   "id": 39180,
+   "request": "AudioDspSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "audio"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Apply real-time DSP effects to an audio category bus"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AudioDspClear",
+   "id": 39181,
+   "request": "AudioDspClearRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "audio"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Clear real-time DSP effects from an audio category bus"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ParticleBurstSpawn",
+   "id": 39182,
+   "request": "ParticleBurstSpawnRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Spawn a colored and scaled particle burst"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "WorldDecalSet",
+   "id": 39183,
+   "request": "WorldDecalSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Place or update a projected decal on a block surface"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "WorldDecalRemove",
+   "id": 39184,
+   "request": "WorldDecalRemoveRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Remove a projected world decal by id"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PluginBusPublish",
+   "id": 39185,
+   "request": "PluginBusPublishRequest",
+   "response": "PluginBusPublishResponse",
+   "hosts": [
+    "client",
+    "server"
+   ],
+   "permissions": [],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client",
+      "server"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "core"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Broadcast a namespaced message to subscribed plugins"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PluginBusSubscribe",
+   "id": 39186,
+   "request": "PluginBusSubscribeRequest",
+   "response": null,
+   "hosts": [
+    "client",
+    "server"
+   ],
+   "permissions": [],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client",
+      "server"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "core"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Subscribe or unsubscribe from a namespaced mod-to-mod bus topic"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ActorBoneOverrideSet",
+   "id": 39424,
+   "request": "ActorBoneOverrideSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "actors"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Override local bone transforms on a rendered actor"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ActorBoneOverrideClear",
+   "id": 39425,
+   "request": "ActorBoneOverrideClearRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "actors"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Clear bone transform overrides on an actor"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ActorTintSet",
+   "id": 39426,
+   "request": "ActorTintSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "actors"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Set RGBA multiply tint and emissive strength on an actor"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ActorScaleSet",
+   "id": 39427,
+   "request": "ActorScaleSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "actors"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Set non-uniform visual scale on an actor"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerCustomProjectileSpawn",
+   "id": 39428,
+   "request": "ServerCustomProjectileSpawnRequest",
+   "response": "ServerCustomProjectileSpawnResponse",
+   "hosts": [
+    "server"
+   ],
+   "permissions": [
+    "World"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "World"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Spawn a server-authoritative custom physics projectile"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerCustomProjectileRemove",
+   "id": 39429,
+   "request": "ServerCustomProjectileRemoveRequest",
+   "response": null,
+   "hosts": [
+    "server"
+   ],
+   "permissions": [
+    "World"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "World"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Remove an active custom projectile by id"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeFill",
+   "id": 39430,
+   "request": "ServerVolumeFillRequest",
+   "response": "ServerVolumeFillResponse",
+   "hosts": [
+    "server"
+   ],
+   "permissions": [
+    "World"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "World"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Fill a block volume with a block id and return an undo handle"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeCopy",
+   "id": 39431,
+   "request": "ServerVolumeCopyRequest",
+   "response": "ServerVolumeCopyResponse",
+   "hosts": [
+    "server"
+   ],
+   "permissions": [
+    "World"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "World"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Copy a block volume into a reusable blueprint handle"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumePaste",
+   "id": 39432,
+   "request": "ServerVolumePasteRequest",
+   "response": "ServerVolumePasteResponse",
+   "hosts": [
+    "server"
+   ],
+   "permissions": [
+    "World"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "World"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Paste a blueprint handle at an origin and return an undo handle"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerVolumeUndo",
+   "id": 39433,
+   "request": "ServerVolumeUndoRequest",
+   "response": "ServerVolumeUndoResponse",
+   "hosts": [
+    "server"
+   ],
+   "permissions": [
+    "World"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "World"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Undo a previous volume fill or paste operation"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientAtmosphereSet",
+   "id": 39434,
+   "request": "ClientAtmosphereSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Override client sky, fog, sun, star, and cloud rendering"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientAtmosphereClear",
+   "id": 39435,
+   "request": null,
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Gpu"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Gpu"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "render"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Clear client atmosphere overrides"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AudioEmitterSet",
+   "id": 39436,
+   "request": "AudioEmitterSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "audio"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Create or update a persistent 3D spatial audio emitter"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AudioEmitterRemove",
+   "id": 39437,
+   "request": "AudioEmitterRemoveRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "audio"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Remove a persistent 3D spatial audio emitter"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientWaypointSet",
+   "id": 39438,
+   "request": "ClientWaypointSetRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "ui"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Create or update an in-world HUD waypoint marker"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientWaypointRemove",
+   "id": 39439,
+   "request": "ClientWaypointRemoveRequest",
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "ui"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Remove an in-world HUD waypoint marker"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ClientWaypointClear",
+   "id": 39440,
+   "request": null,
+   "response": null,
+   "hosts": [
+    "client"
+   ],
+   "permissions": [
+    "Control"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client"
+     ]
+    },
+    {
+     "name": "permission",
+     "args": [
+      "Control"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "ui"
+     ]
+    },
+    {
+     "name": "doc",
+     "args": [
+      "Clear all plugin-owned HUD waypoint markers"
+     ]
+    }
+   ]
   }
  ],
  "events": [
@@ -49074,6 +52686,64 @@
      "name": "doc",
      "args": [
       "Snapshots of living mod actors every four ticks, dispatched in batches of at most 128. Use actor traits and navigation to implement behavior"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PluginBusMessage",
+   "id": 119,
+   "payload": "EventPluginBusMessage",
+   "hosts": [
+    "client",
+    "server"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      22
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "client",
+      "server"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "core"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ProjectileHit",
+   "id": 120,
+   "payload": "EventProjectileHit",
+   "hosts": [
+    "server"
+   ],
+   "tags": [
+    {
+     "name": "since",
+     "args": [
+      23
+     ]
+    },
+    {
+     "name": "hosts",
+     "args": [
+      "server"
+     ]
+    },
+    {
+     "name": "category",
+     "args": [
+      "world"
      ]
     }
    ]

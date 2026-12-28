@@ -9,9 +9,9 @@
 #include "perlin/meta.hpp"
 
 namespace perlin::abi {
-    inline constexpr uint32_t kSchemaVersion = 21;
+    inline constexpr uint32_t kSchemaVersion = 23;
     inline constexpr uint32_t kApiVersion = 1;
-    inline constexpr uint32_t kApiRevision = 21;
+    inline constexpr uint32_t kApiRevision = 23;
     inline constexpr uint32_t kApiOldestRevision = 1;
     inline constexpr int32_t kNeedMoreBase = 16;
     inline constexpr uint32_t kEventCancel = 1;
@@ -5128,6 +5128,423 @@ namespace perlin::abi {
 
     struct ClientPackExportResponse {
         std::vector<uint8_t> data;
+    };
+
+    struct PostEffectPass {
+        std::string id;
+        std::string shader;
+        bool enabled{};
+        int32_t order{};
+        float intensity{};
+        std::vector<float> params;
+    };
+
+    struct DynamicLight {
+        uint64_t id{};
+        double x{};
+        double y{};
+        double z{};
+        float r{};
+        float g{};
+        float b{};
+        float radius{};
+        float intensity{};
+        float flicker{};
+    };
+
+    struct RaycastHit {
+        bool hit{};
+        AimKind kind{};
+        double x{};
+        double y{};
+        double z{};
+        int32_t blockX{};
+        int32_t blockY{};
+        int32_t blockZ{};
+        Face face{};
+        uint64_t entity{};
+        float distance{};
+        std::string blockName;
+    };
+
+    struct BiomeSample {
+        std::string name;
+        float temperature{};
+        float rainfall{};
+        uint32_t waterColor{};
+        uint32_t fogColor{};
+        uint32_t skyColor{};
+    };
+
+    struct RegionLightSample {
+        uint8_t blockLight{};
+        uint8_t skyLight{};
+    };
+
+    struct CameraKeyframe {
+        uint64_t timeMs{};
+        double x{};
+        double y{};
+        double z{};
+        float yaw{};
+        float pitch{};
+        float roll{};
+        float fov{};
+        std::string easing;
+    };
+
+    struct AudioDspPreset {
+        float lowpassHz{};
+        float highpassHz{};
+        float reverbWet{};
+        float reverbDecay{};
+        float echoDelayMs{};
+        float echoFeedback{};
+        float pitchShift{};
+    };
+
+    struct ParticleBurst {
+        std::string particle;
+        double x{};
+        double y{};
+        double z{};
+        float vx{};
+        float vy{};
+        float vz{};
+        float spread{};
+        uint32_t count{};
+        float scale{};
+        float r{};
+        float g{};
+        float b{};
+        float a{};
+        uint32_t lifetimeMs{};
+    };
+
+    struct WorldDecal {
+        uint64_t id{};
+        std::string texture;
+        double x{};
+        double y{};
+        double z{};
+        Face face{};
+        float size{};
+        float rotation{};
+        float alpha{};
+        uint32_t lifetimeMs{};
+    };
+
+    struct EventPluginBusMessage {
+        std::string sender;
+        std::string topic;
+        std::vector<uint8_t> payload;
+    };
+
+    struct PostEffectSetRequest {
+        PostEffectPass pass;
+    };
+
+    struct PostEffectSetResponse {
+        bool ok{};
+    };
+
+    struct PostEffectRemoveRequest {
+        std::string id;
+    };
+
+    struct PostEffectListResponse {
+        std::vector<PostEffectPass> passes;
+    };
+
+    struct DynamicLightSetRequest {
+        DynamicLight light;
+    };
+
+    struct DynamicLightRemoveRequest {
+        uint64_t id{};
+    };
+
+    struct ClientRaycastRequest {
+        double x{};
+        double y{};
+        double z{};
+        double dx{};
+        double dy{};
+        double dz{};
+        float maxDistance{};
+        bool includeEntities{};
+        bool includeFluids{};
+    };
+
+    struct ClientRaycastResponse {
+        RaycastHit result;
+    };
+
+    struct ClientBiomeGetRequest {
+        int32_t x{};
+        int32_t y{};
+        int32_t z{};
+    };
+
+    struct ClientBiomeGetResponse {
+        BiomeSample biome;
+    };
+
+    struct ClientLightSampleRequest {
+        int32_t x{};
+        int32_t y{};
+        int32_t z{};
+    };
+
+    struct ClientLightSampleResponse {
+        RegionLightSample light;
+    };
+
+    struct CameraPathPlayRequest {
+        std::vector<CameraKeyframe> keyframes;
+        bool loop{};
+        bool relative{};
+    };
+
+    struct CameraPathPlayResponse {
+        uint64_t handle{};
+    };
+
+    struct CameraPathStopRequest {
+        uint64_t handle{};
+    };
+
+    struct CameraShakeRequest {
+        float intensity{};
+        uint32_t durationMs{};
+        float frequency{};
+    };
+
+    struct AudioDspSetRequest {
+        AudioCategory category{};
+        AudioDspPreset preset;
+    };
+
+    struct AudioDspClearRequest {
+        AudioCategory category{};
+    };
+
+    struct ParticleBurstSpawnRequest {
+        ParticleBurst burst;
+    };
+
+    struct WorldDecalSetRequest {
+        WorldDecal decal;
+    };
+
+    struct WorldDecalRemoveRequest {
+        uint64_t id{};
+    };
+
+    struct PluginBusPublishRequest {
+        std::string topic;
+        std::vector<uint8_t> payload;
+    };
+
+    struct PluginBusPublishResponse {
+        uint32_t delivered{};
+    };
+
+    struct PluginBusSubscribeRequest {
+        std::string topic;
+        bool enabled{};
+    };
+
+    struct BoneTransform {
+        std::string bone;
+        float tx{};
+        float ty{};
+        float tz{};
+        float rx{};
+        float ry{};
+        float rz{};
+        float sx{};
+        float sy{};
+        float sz{};
+    };
+
+    struct CustomProjectile {
+        double x{};
+        double y{};
+        double z{};
+        double vx{};
+        double vy{};
+        double vz{};
+        float gravity{};
+        float radius{};
+        int32_t bounces{};
+        uint64_t owner{};
+        std::string tag;
+        std::string trailParticle;
+        uint32_t lifetimeMs{};
+    };
+
+    struct EventProjectileHit {
+        uint64_t id{};
+        std::string tag;
+        AimKind kind{};
+        double x{};
+        double y{};
+        double z{};
+        uint64_t entity{};
+        int32_t blockX{};
+        int32_t blockY{};
+        int32_t blockZ{};
+        Face face{};
+    };
+
+    struct BlockVolume {
+        int32_t x1{};
+        int32_t y1{};
+        int32_t z1{};
+        int32_t x2{};
+        int32_t y2{};
+        int32_t z2{};
+        Dimension dimension{};
+    };
+
+    struct AtmosphereOverride {
+        bool enabled{};
+        uint32_t skyTopColor{};
+        uint32_t skyHorizonColor{};
+        uint32_t fogColor{};
+        float fogStart{};
+        float fogEnd{};
+        uint32_t sunColor{};
+        float sunSize{};
+        float starBrightness{};
+        float cloudHeight{};
+    };
+
+    struct SpatialEmitter {
+        uint64_t id{};
+        std::string sound;
+        AudioCategory category{};
+        double x{};
+        double y{};
+        double z{};
+        uint64_t entity{};
+        float volume{};
+        float pitch{};
+        float range{};
+        bool loop{};
+    };
+
+    struct WorldWaypoint {
+        std::string id;
+        std::string label;
+        double x{};
+        double y{};
+        double z{};
+        uint32_t color{};
+        std::string icon;
+        float maxDistance{};
+        bool showDistance{};
+    };
+
+    struct ActorBoneOverrideSetRequest {
+        uint64_t actor{};
+        std::vector<BoneTransform> bones;
+    };
+
+    struct ActorBoneOverrideClearRequest {
+        uint64_t actor{};
+    };
+
+    struct ActorTintSetRequest {
+        uint64_t actor{};
+        float r{};
+        float g{};
+        float b{};
+        float a{};
+        float emissive{};
+    };
+
+    struct ActorScaleSetRequest {
+        uint64_t actor{};
+        float sx{};
+        float sy{};
+        float sz{};
+    };
+
+    struct ServerCustomProjectileSpawnRequest {
+        CustomProjectile projectile;
+    };
+
+    struct ServerCustomProjectileSpawnResponse {
+        uint64_t id{};
+    };
+
+    struct ServerCustomProjectileRemoveRequest {
+        uint64_t id{};
+    };
+
+    struct ServerVolumeFillRequest {
+        BlockVolume volume;
+        std::string blockName;
+        std::string replaceOnly;
+    };
+
+    struct ServerVolumeFillResponse {
+        uint32_t changed{};
+        uint64_t undoHandle{};
+    };
+
+    struct ServerVolumeCopyRequest {
+        BlockVolume volume;
+    };
+
+    struct ServerVolumeCopyResponse {
+        uint64_t blueprint{};
+        uint32_t blocks{};
+    };
+
+    struct ServerVolumePasteRequest {
+        uint64_t blueprint{};
+        Dimension dimension{};
+        int32_t x{};
+        int32_t y{};
+        int32_t z{};
+        int32_t rotation{};
+        bool skipAir{};
+    };
+
+    struct ServerVolumePasteResponse {
+        uint32_t changed{};
+        uint64_t undoHandle{};
+    };
+
+    struct ServerVolumeUndoRequest {
+        uint64_t undoHandle{};
+    };
+
+    struct ServerVolumeUndoResponse {
+        uint32_t restored{};
+    };
+
+    struct ClientAtmosphereSetRequest {
+        AtmosphereOverride atmosphere;
+    };
+
+    struct AudioEmitterSetRequest {
+        SpatialEmitter emitter;
+    };
+
+    struct AudioEmitterRemoveRequest {
+        uint64_t id{};
+    };
+
+    struct ClientWaypointSetRequest {
+        WorldWaypoint waypoint;
+    };
+
+    struct ClientWaypointRemoveRequest {
+        std::string id;
     };
 
     struct TimerSpec {

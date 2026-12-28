@@ -1,0 +1,137 @@
+struct PostEffectPass @since(22) @doc("Custom post-processing shader pass in the client render pipeline") {
+    id: string;
+    shader: string;
+    enabled: bool;
+    order: i32;
+    intensity: f32;
+    params: list<f32>;
+}
+
+struct DynamicLight @since(22) @doc("Plugin-owned dynamic colored point light") {
+    id: u64;
+    x: f64;
+    y: f64;
+    z: f64;
+    r: f32;
+    g: f32;
+    b: f32;
+    radius: f32;
+    intensity: f32;
+    flicker: f32;
+}
+
+struct RaycastHit @since(22) @doc("Result of an arbitrary world raycast") {
+    hit: bool;
+    kind: AimKind;
+    x: f64;
+    y: f64;
+    z: f64;
+    blockX: i32;
+    blockY: i32;
+    blockZ: i32;
+    face: Face;
+    entity: u64;
+    distance: f32;
+    blockName: string;
+}
+
+struct BiomeSample @since(22) @doc("Biome properties sampled at a world position") {
+    name: string;
+    temperature: f32;
+    rainfall: f32;
+    waterColor: u32;
+    fogColor: u32;
+    skyColor: u32;
+}
+
+struct RegionLightSample @since(22) @doc("Block and sky light levels sampled at a world position") {
+    blockLight: u8;
+    skyLight: u8;
+}
+
+struct CameraKeyframe @since(22) @doc("Single keyframe in a cinematic camera path") {
+    timeMs: u64;
+    x: f64;
+    y: f64;
+    z: f64;
+    yaw: f32;
+    pitch: f32;
+    roll: f32;
+    fov: f32;
+    easing: string;
+}
+
+struct AudioDspPreset @since(22) @doc("Real-time DSP effect parameters for an audio bus") {
+    lowpassHz: f32;
+    highpassHz: f32;
+    reverbWet: f32;
+    reverbDecay: f32;
+    echoDelayMs: f32;
+    echoFeedback: f32;
+    pitchShift: f32;
+}
+
+struct ParticleBurst @since(22) @doc("Colored and scaled particle burst descriptor") {
+    particle: string;
+    x: f64;
+    y: f64;
+    z: f64;
+    vx: f32;
+    vy: f32;
+    vz: f32;
+    spread: f32;
+    count: u32;
+    scale: f32;
+    r: f32;
+    g: f32;
+    b: f32;
+    a: f32;
+    lifetimeMs: u32;
+}
+
+struct WorldDecal @since(22) @doc("Projected decal anchored to a block surface") {
+    id: u64;
+    texture: string;
+    x: f64;
+    y: f64;
+    z: f64;
+    face: Face;
+    size: f32;
+    rotation: f32;
+    alpha: f32;
+    lifetimeMs: u32;
+}
+
+struct EventPluginBusMessage @since(22) @doc("Namespaced message delivered over the mod-to-mod bus") {
+    sender: string;
+    topic: string;
+    payload: bytes;
+}
+
+op PostEffectSet = 0x9900 @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Register or update a custom post-processing shader pass") (pass: PostEffectPass) -> (ok: bool);
+op PostEffectRemove = 0x9901 @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Remove a custom post-processing shader pass") (id: string);
+op PostEffectList = 0x9902 @since(22) @hosts(client) @category(render) @doc("List active post-processing shader passes") -> (passes: list<PostEffectPass>);
+
+op DynamicLightSet = 0x9903 @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Create or update a plugin-owned dynamic colored point light") (light: DynamicLight);
+op DynamicLightRemove = 0x9904 @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Remove a dynamic light by id") (id: u64);
+op DynamicLightClear = 0x9905 @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Clear all plugin-owned dynamic lights");
+
+op ClientRaycast = 0x9906 @since(22) @hosts(client) @category(world) @doc("Cast an arbitrary ray through the client world") (x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, maxDistance: f32, includeEntities: bool, includeFluids: bool) -> (result: RaycastHit);
+op ClientBiomeGet = 0x9907 @since(22) @hosts(client) @category(world) @doc("Sample biome properties at a world position") (x: i32, y: i32, z: i32) -> (biome: BiomeSample);
+op ClientLightSample = 0x9908 @since(22) @hosts(client) @category(world) @doc("Query block and sky light levels at a world position") (x: i32, y: i32, z: i32) -> (light: RegionLightSample);
+
+op CameraPathPlay = 0x9909 @since(22) @hosts(client) @permission(Control) @category(camera) @doc("Play a keyframed cinematic camera path") (keyframes: list<CameraKeyframe>, loop: bool, relative: bool) -> (handle: u64);
+op CameraPathStop = 0x990A @since(22) @hosts(client) @permission(Control) @category(camera) @doc("Stop an active camera path") (handle: u64);
+op CameraShake = 0x990B @since(22) @hosts(client) @permission(Control) @category(camera) @doc("Trigger a procedural decaying camera shake") (intensity: f32, durationMs: u32, frequency: f32);
+
+op AudioDspSet = 0x990C @since(22) @hosts(client) @permission(Control) @category(audio) @doc("Apply real-time DSP effects to an audio category bus") (category: AudioCategory, preset: AudioDspPreset);
+op AudioDspClear = 0x990D @since(22) @hosts(client) @permission(Control) @category(audio) @doc("Clear real-time DSP effects from an audio category bus") (category: AudioCategory);
+
+op ParticleBurstSpawn = 0x990E @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Spawn a colored and scaled particle burst") (burst: ParticleBurst);
+op WorldDecalSet = 0x990F @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Place or update a projected decal on a block surface") (decal: WorldDecal);
+op WorldDecalRemove = 0x9910 @since(22) @hosts(client) @permission(Gpu) @category(render) @doc("Remove a projected world decal by id") (id: u64);
+
+op PluginBusPublish = 0x9911 @since(22) @hosts(client, server) @category(core) @doc("Broadcast a namespaced message to subscribed plugins") (topic: string, payload: bytes) -> (delivered: u32);
+op PluginBusSubscribe = 0x9912 @since(22) @hosts(client, server) @category(core) @doc("Subscribe or unsubscribe from a namespaced mod-to-mod bus topic") (topic: string, enabled: bool);
+
+event PluginBusMessage = 119 @since(22) @hosts(client, server) @category(core) EventPluginBusMessage;

@@ -496,6 +496,42 @@ namespace perlin::abi {
         FormFieldText = 0x9809,
         BookDraftReplace = 0x980A,
         ClientPackExport = 0x980B,
+        PostEffectSet = 0x9900,
+        PostEffectRemove = 0x9901,
+        PostEffectList = 0x9902,
+        DynamicLightSet = 0x9903,
+        DynamicLightRemove = 0x9904,
+        DynamicLightClear = 0x9905,
+        ClientRaycast = 0x9906,
+        ClientBiomeGet = 0x9907,
+        ClientLightSample = 0x9908,
+        CameraPathPlay = 0x9909,
+        CameraPathStop = 0x990A,
+        CameraShake = 0x990B,
+        AudioDspSet = 0x990C,
+        AudioDspClear = 0x990D,
+        ParticleBurstSpawn = 0x990E,
+        WorldDecalSet = 0x990F,
+        WorldDecalRemove = 0x9910,
+        PluginBusPublish = 0x9911,
+        PluginBusSubscribe = 0x9912,
+        ActorBoneOverrideSet = 0x9A00,
+        ActorBoneOverrideClear = 0x9A01,
+        ActorTintSet = 0x9A02,
+        ActorScaleSet = 0x9A03,
+        ServerCustomProjectileSpawn = 0x9A04,
+        ServerCustomProjectileRemove = 0x9A05,
+        ServerVolumeFill = 0x9A06,
+        ServerVolumeCopy = 0x9A07,
+        ServerVolumePaste = 0x9A08,
+        ServerVolumeUndo = 0x9A09,
+        ClientAtmosphereSet = 0x9A0A,
+        ClientAtmosphereClear = 0x9A0B,
+        AudioEmitterSet = 0x9A0C,
+        AudioEmitterRemove = 0x9A0D,
+        ClientWaypointSet = 0x9A0E,
+        ClientWaypointRemove = 0x9A0F,
+        ClientWaypointClear = 0x9A10,
     };
 
     enum class Event : uint32_t {
@@ -584,13 +620,15 @@ namespace perlin::abi {
         AsyncTask = 116,
         ItemUse = 117,
         ContentActors = 118,
+        PluginBusMessage = 119,
+        ProjectileHit = 120,
     };
 
     enum class Hosts : uint8_t { Client = 1, Server = 2, Both = 3 };
     struct Raw {};
     using Nothing = EventNothing;
 
-    inline constexpr uint32_t kEventCount = 119;
+    inline constexpr uint32_t kEventCount = 121;
     inline constexpr uint32_t kSubscriptionWords = (kEventCount + 31) / 32;
 
     template <Op O> struct OpSpec;
@@ -5484,6 +5522,366 @@ namespace perlin::abi {
         static constexpr std::string_view kName = "ClientPackExport";
         static constexpr std::string_view kCategory = "resources";
     };
+    template <> struct OpSpec<Op::PostEffectSet> {
+        using Request = PostEffectSetRequest;
+        using Response = PostEffectSetResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "PostEffectSet";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::PostEffectRemove> {
+        using Request = PostEffectRemoveRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "PostEffectRemove";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::PostEffectList> {
+        using Request = Nothing;
+        using Response = PostEffectListResponse;
+        static constexpr uint32_t kPermission = 0u;
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "PostEffectList";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::DynamicLightSet> {
+        using Request = DynamicLightSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "DynamicLightSet";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::DynamicLightRemove> {
+        using Request = DynamicLightRemoveRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "DynamicLightRemove";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::DynamicLightClear> {
+        using Request = Nothing;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "DynamicLightClear";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::ClientRaycast> {
+        using Request = ClientRaycastRequest;
+        using Response = ClientRaycastResponse;
+        static constexpr uint32_t kPermission = 0u;
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientRaycast";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ClientBiomeGet> {
+        using Request = ClientBiomeGetRequest;
+        using Response = ClientBiomeGetResponse;
+        static constexpr uint32_t kPermission = 0u;
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientBiomeGet";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ClientLightSample> {
+        using Request = ClientLightSampleRequest;
+        using Response = ClientLightSampleResponse;
+        static constexpr uint32_t kPermission = 0u;
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientLightSample";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::CameraPathPlay> {
+        using Request = CameraPathPlayRequest;
+        using Response = CameraPathPlayResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "CameraPathPlay";
+        static constexpr std::string_view kCategory = "camera";
+    };
+    template <> struct OpSpec<Op::CameraPathStop> {
+        using Request = CameraPathStopRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "CameraPathStop";
+        static constexpr std::string_view kCategory = "camera";
+    };
+    template <> struct OpSpec<Op::CameraShake> {
+        using Request = CameraShakeRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "CameraShake";
+        static constexpr std::string_view kCategory = "camera";
+    };
+    template <> struct OpSpec<Op::AudioDspSet> {
+        using Request = AudioDspSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "AudioDspSet";
+        static constexpr std::string_view kCategory = "audio";
+    };
+    template <> struct OpSpec<Op::AudioDspClear> {
+        using Request = AudioDspClearRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "AudioDspClear";
+        static constexpr std::string_view kCategory = "audio";
+    };
+    template <> struct OpSpec<Op::ParticleBurstSpawn> {
+        using Request = ParticleBurstSpawnRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ParticleBurstSpawn";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::WorldDecalSet> {
+        using Request = WorldDecalSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "WorldDecalSet";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::WorldDecalRemove> {
+        using Request = WorldDecalRemoveRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "WorldDecalRemove";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::PluginBusPublish> {
+        using Request = PluginBusPublishRequest;
+        using Response = PluginBusPublishResponse;
+        static constexpr uint32_t kPermission = 0u;
+        static constexpr Hosts kHosts = Hosts::Both;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "PluginBusPublish";
+        static constexpr std::string_view kCategory = "core";
+    };
+    template <> struct OpSpec<Op::PluginBusSubscribe> {
+        using Request = PluginBusSubscribeRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = 0u;
+        static constexpr Hosts kHosts = Hosts::Both;
+        static constexpr uint32_t kSince = 22;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "PluginBusSubscribe";
+        static constexpr std::string_view kCategory = "core";
+    };
+    template <> struct OpSpec<Op::ActorBoneOverrideSet> {
+        using Request = ActorBoneOverrideSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ActorBoneOverrideSet";
+        static constexpr std::string_view kCategory = "actors";
+    };
+    template <> struct OpSpec<Op::ActorBoneOverrideClear> {
+        using Request = ActorBoneOverrideClearRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ActorBoneOverrideClear";
+        static constexpr std::string_view kCategory = "actors";
+    };
+    template <> struct OpSpec<Op::ActorTintSet> {
+        using Request = ActorTintSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ActorTintSet";
+        static constexpr std::string_view kCategory = "actors";
+    };
+    template <> struct OpSpec<Op::ActorScaleSet> {
+        using Request = ActorScaleSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ActorScaleSet";
+        static constexpr std::string_view kCategory = "actors";
+    };
+    template <> struct OpSpec<Op::ServerCustomProjectileSpawn> {
+        using Request = ServerCustomProjectileSpawnRequest;
+        using Response = ServerCustomProjectileSpawnResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::World);
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ServerCustomProjectileSpawn";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ServerCustomProjectileRemove> {
+        using Request = ServerCustomProjectileRemoveRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::World);
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ServerCustomProjectileRemove";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ServerVolumeFill> {
+        using Request = ServerVolumeFillRequest;
+        using Response = ServerVolumeFillResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::World);
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ServerVolumeFill";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ServerVolumeCopy> {
+        using Request = ServerVolumeCopyRequest;
+        using Response = ServerVolumeCopyResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::World);
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ServerVolumeCopy";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ServerVolumePaste> {
+        using Request = ServerVolumePasteRequest;
+        using Response = ServerVolumePasteResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::World);
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ServerVolumePaste";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ServerVolumeUndo> {
+        using Request = ServerVolumeUndoRequest;
+        using Response = ServerVolumeUndoResponse;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::World);
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ServerVolumeUndo";
+        static constexpr std::string_view kCategory = "world";
+    };
+    template <> struct OpSpec<Op::ClientAtmosphereSet> {
+        using Request = ClientAtmosphereSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientAtmosphereSet";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::ClientAtmosphereClear> {
+        using Request = Nothing;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Gpu);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientAtmosphereClear";
+        static constexpr std::string_view kCategory = "render";
+    };
+    template <> struct OpSpec<Op::AudioEmitterSet> {
+        using Request = AudioEmitterSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "AudioEmitterSet";
+        static constexpr std::string_view kCategory = "audio";
+    };
+    template <> struct OpSpec<Op::AudioEmitterRemove> {
+        using Request = AudioEmitterRemoveRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "AudioEmitterRemove";
+        static constexpr std::string_view kCategory = "audio";
+    };
+    template <> struct OpSpec<Op::ClientWaypointSet> {
+        using Request = ClientWaypointSetRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientWaypointSet";
+        static constexpr std::string_view kCategory = "ui";
+    };
+    template <> struct OpSpec<Op::ClientWaypointRemove> {
+        using Request = ClientWaypointRemoveRequest;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientWaypointRemove";
+        static constexpr std::string_view kCategory = "ui";
+    };
+    template <> struct OpSpec<Op::ClientWaypointClear> {
+        using Request = Nothing;
+        using Response = Nothing;
+        static constexpr uint32_t kPermission = static_cast<uint32_t>(Permission::Control);
+        static constexpr Hosts kHosts = Hosts::Client;
+        static constexpr uint32_t kSince = 23;
+        static constexpr bool kHot = false;
+        static constexpr std::string_view kName = "ClientWaypointClear";
+        static constexpr std::string_view kCategory = "ui";
+    };
 
     template <Event E> struct EventSpec;
     template <> struct EventSpec<Event::Load> {
@@ -6251,6 +6649,24 @@ namespace perlin::abi {
         static constexpr uint32_t kSince = 10;
         static constexpr std::string_view kName = "ContentActors";
     };
+    template <> struct EventSpec<Event::PluginBusMessage> {
+        using Payload = EventPluginBusMessage;
+        static constexpr Hosts kHosts = Hosts::Both;
+        static constexpr bool kMethod = true;
+        static constexpr bool kCancellable = false;
+        static constexpr bool kHot = false;
+        static constexpr uint32_t kSince = 22;
+        static constexpr std::string_view kName = "PluginBusMessage";
+    };
+    template <> struct EventSpec<Event::ProjectileHit> {
+        using Payload = EventProjectileHit;
+        static constexpr Hosts kHosts = Hosts::Server;
+        static constexpr bool kMethod = true;
+        static constexpr bool kCancellable = false;
+        static constexpr bool kHot = false;
+        static constexpr uint32_t kSince = 23;
+        static constexpr std::string_view kName = "ProjectileHit";
+    };
 
     template <Event E> using payload_t = typename EventSpec<E>::Payload;
 
@@ -6745,6 +7161,42 @@ namespace perlin::abi {
         case Op::FormFieldText: return OpSpec<Op::FormFieldText>::kPermission;
         case Op::BookDraftReplace: return OpSpec<Op::BookDraftReplace>::kPermission;
         case Op::ClientPackExport: return OpSpec<Op::ClientPackExport>::kPermission;
+        case Op::PostEffectSet: return OpSpec<Op::PostEffectSet>::kPermission;
+        case Op::PostEffectRemove: return OpSpec<Op::PostEffectRemove>::kPermission;
+        case Op::PostEffectList: return OpSpec<Op::PostEffectList>::kPermission;
+        case Op::DynamicLightSet: return OpSpec<Op::DynamicLightSet>::kPermission;
+        case Op::DynamicLightRemove: return OpSpec<Op::DynamicLightRemove>::kPermission;
+        case Op::DynamicLightClear: return OpSpec<Op::DynamicLightClear>::kPermission;
+        case Op::ClientRaycast: return OpSpec<Op::ClientRaycast>::kPermission;
+        case Op::ClientBiomeGet: return OpSpec<Op::ClientBiomeGet>::kPermission;
+        case Op::ClientLightSample: return OpSpec<Op::ClientLightSample>::kPermission;
+        case Op::CameraPathPlay: return OpSpec<Op::CameraPathPlay>::kPermission;
+        case Op::CameraPathStop: return OpSpec<Op::CameraPathStop>::kPermission;
+        case Op::CameraShake: return OpSpec<Op::CameraShake>::kPermission;
+        case Op::AudioDspSet: return OpSpec<Op::AudioDspSet>::kPermission;
+        case Op::AudioDspClear: return OpSpec<Op::AudioDspClear>::kPermission;
+        case Op::ParticleBurstSpawn: return OpSpec<Op::ParticleBurstSpawn>::kPermission;
+        case Op::WorldDecalSet: return OpSpec<Op::WorldDecalSet>::kPermission;
+        case Op::WorldDecalRemove: return OpSpec<Op::WorldDecalRemove>::kPermission;
+        case Op::PluginBusPublish: return OpSpec<Op::PluginBusPublish>::kPermission;
+        case Op::PluginBusSubscribe: return OpSpec<Op::PluginBusSubscribe>::kPermission;
+        case Op::ActorBoneOverrideSet: return OpSpec<Op::ActorBoneOverrideSet>::kPermission;
+        case Op::ActorBoneOverrideClear: return OpSpec<Op::ActorBoneOverrideClear>::kPermission;
+        case Op::ActorTintSet: return OpSpec<Op::ActorTintSet>::kPermission;
+        case Op::ActorScaleSet: return OpSpec<Op::ActorScaleSet>::kPermission;
+        case Op::ServerCustomProjectileSpawn: return OpSpec<Op::ServerCustomProjectileSpawn>::kPermission;
+        case Op::ServerCustomProjectileRemove: return OpSpec<Op::ServerCustomProjectileRemove>::kPermission;
+        case Op::ServerVolumeFill: return OpSpec<Op::ServerVolumeFill>::kPermission;
+        case Op::ServerVolumeCopy: return OpSpec<Op::ServerVolumeCopy>::kPermission;
+        case Op::ServerVolumePaste: return OpSpec<Op::ServerVolumePaste>::kPermission;
+        case Op::ServerVolumeUndo: return OpSpec<Op::ServerVolumeUndo>::kPermission;
+        case Op::ClientAtmosphereSet: return OpSpec<Op::ClientAtmosphereSet>::kPermission;
+        case Op::ClientAtmosphereClear: return OpSpec<Op::ClientAtmosphereClear>::kPermission;
+        case Op::AudioEmitterSet: return OpSpec<Op::AudioEmitterSet>::kPermission;
+        case Op::AudioEmitterRemove: return OpSpec<Op::AudioEmitterRemove>::kPermission;
+        case Op::ClientWaypointSet: return OpSpec<Op::ClientWaypointSet>::kPermission;
+        case Op::ClientWaypointRemove: return OpSpec<Op::ClientWaypointRemove>::kPermission;
+        case Op::ClientWaypointClear: return OpSpec<Op::ClientWaypointClear>::kPermission;
         }
         return 0;
     }
@@ -7240,6 +7692,42 @@ namespace perlin::abi {
         case Op::FormFieldText: return Hosts::Client;
         case Op::BookDraftReplace: return Hosts::Client;
         case Op::ClientPackExport: return Hosts::Client;
+        case Op::PostEffectSet: return Hosts::Client;
+        case Op::PostEffectRemove: return Hosts::Client;
+        case Op::PostEffectList: return Hosts::Client;
+        case Op::DynamicLightSet: return Hosts::Client;
+        case Op::DynamicLightRemove: return Hosts::Client;
+        case Op::DynamicLightClear: return Hosts::Client;
+        case Op::ClientRaycast: return Hosts::Client;
+        case Op::ClientBiomeGet: return Hosts::Client;
+        case Op::ClientLightSample: return Hosts::Client;
+        case Op::CameraPathPlay: return Hosts::Client;
+        case Op::CameraPathStop: return Hosts::Client;
+        case Op::CameraShake: return Hosts::Client;
+        case Op::AudioDspSet: return Hosts::Client;
+        case Op::AudioDspClear: return Hosts::Client;
+        case Op::ParticleBurstSpawn: return Hosts::Client;
+        case Op::WorldDecalSet: return Hosts::Client;
+        case Op::WorldDecalRemove: return Hosts::Client;
+        case Op::PluginBusPublish: return Hosts::Both;
+        case Op::PluginBusSubscribe: return Hosts::Both;
+        case Op::ActorBoneOverrideSet: return Hosts::Client;
+        case Op::ActorBoneOverrideClear: return Hosts::Client;
+        case Op::ActorTintSet: return Hosts::Client;
+        case Op::ActorScaleSet: return Hosts::Client;
+        case Op::ServerCustomProjectileSpawn: return Hosts::Server;
+        case Op::ServerCustomProjectileRemove: return Hosts::Server;
+        case Op::ServerVolumeFill: return Hosts::Server;
+        case Op::ServerVolumeCopy: return Hosts::Server;
+        case Op::ServerVolumePaste: return Hosts::Server;
+        case Op::ServerVolumeUndo: return Hosts::Server;
+        case Op::ClientAtmosphereSet: return Hosts::Client;
+        case Op::ClientAtmosphereClear: return Hosts::Client;
+        case Op::AudioEmitterSet: return Hosts::Client;
+        case Op::AudioEmitterRemove: return Hosts::Client;
+        case Op::ClientWaypointSet: return Hosts::Client;
+        case Op::ClientWaypointRemove: return Hosts::Client;
+        case Op::ClientWaypointClear: return Hosts::Client;
         }
         return Hosts::Both;
     }
@@ -7331,6 +7819,8 @@ namespace perlin::abi {
         case Event::AsyncTask: return Hosts::Client;
         case Event::ItemUse: return Hosts::Server;
         case Event::ContentActors: return Hosts::Server;
+        case Event::PluginBusMessage: return Hosts::Both;
+        case Event::ProjectileHit: return Hosts::Server;
         }
         return Hosts::Both;
     }
@@ -7826,6 +8316,42 @@ namespace perlin::abi {
         case Op::FormFieldText: return "FormFieldText";
         case Op::BookDraftReplace: return "BookDraftReplace";
         case Op::ClientPackExport: return "ClientPackExport";
+        case Op::PostEffectSet: return "PostEffectSet";
+        case Op::PostEffectRemove: return "PostEffectRemove";
+        case Op::PostEffectList: return "PostEffectList";
+        case Op::DynamicLightSet: return "DynamicLightSet";
+        case Op::DynamicLightRemove: return "DynamicLightRemove";
+        case Op::DynamicLightClear: return "DynamicLightClear";
+        case Op::ClientRaycast: return "ClientRaycast";
+        case Op::ClientBiomeGet: return "ClientBiomeGet";
+        case Op::ClientLightSample: return "ClientLightSample";
+        case Op::CameraPathPlay: return "CameraPathPlay";
+        case Op::CameraPathStop: return "CameraPathStop";
+        case Op::CameraShake: return "CameraShake";
+        case Op::AudioDspSet: return "AudioDspSet";
+        case Op::AudioDspClear: return "AudioDspClear";
+        case Op::ParticleBurstSpawn: return "ParticleBurstSpawn";
+        case Op::WorldDecalSet: return "WorldDecalSet";
+        case Op::WorldDecalRemove: return "WorldDecalRemove";
+        case Op::PluginBusPublish: return "PluginBusPublish";
+        case Op::PluginBusSubscribe: return "PluginBusSubscribe";
+        case Op::ActorBoneOverrideSet: return "ActorBoneOverrideSet";
+        case Op::ActorBoneOverrideClear: return "ActorBoneOverrideClear";
+        case Op::ActorTintSet: return "ActorTintSet";
+        case Op::ActorScaleSet: return "ActorScaleSet";
+        case Op::ServerCustomProjectileSpawn: return "ServerCustomProjectileSpawn";
+        case Op::ServerCustomProjectileRemove: return "ServerCustomProjectileRemove";
+        case Op::ServerVolumeFill: return "ServerVolumeFill";
+        case Op::ServerVolumeCopy: return "ServerVolumeCopy";
+        case Op::ServerVolumePaste: return "ServerVolumePaste";
+        case Op::ServerVolumeUndo: return "ServerVolumeUndo";
+        case Op::ClientAtmosphereSet: return "ClientAtmosphereSet";
+        case Op::ClientAtmosphereClear: return "ClientAtmosphereClear";
+        case Op::AudioEmitterSet: return "AudioEmitterSet";
+        case Op::AudioEmitterRemove: return "AudioEmitterRemove";
+        case Op::ClientWaypointSet: return "ClientWaypointSet";
+        case Op::ClientWaypointRemove: return "ClientWaypointRemove";
+        case Op::ClientWaypointClear: return "ClientWaypointClear";
         }
         return "?";
     }
@@ -7917,6 +8443,8 @@ namespace perlin::abi {
         case Event::AsyncTask: return "AsyncTask";
         case Event::ItemUse: return "ItemUse";
         case Event::ContentActors: return "ContentActors";
+        case Event::PluginBusMessage: return "PluginBusMessage";
+        case Event::ProjectileHit: return "ProjectileHit";
         }
         return "?";
     }
@@ -8008,6 +8536,8 @@ namespace perlin::abi {
         case Event::AsyncTask: return "async_task";
         case Event::ItemUse: return "item_use";
         case Event::ContentActors: return "content_actors";
+        case Event::PluginBusMessage: return "plugin_bus_message";
+        case Event::ProjectileHit: return "projectile_hit";
         }
         return {};
     }
@@ -8503,6 +9033,42 @@ namespace perlin::abi {
         case Op::FormFieldText: return "form_field_text";
         case Op::BookDraftReplace: return "book_draft_replace";
         case Op::ClientPackExport: return "client_pack_export";
+        case Op::PostEffectSet: return "post_effect_set";
+        case Op::PostEffectRemove: return "post_effect_remove";
+        case Op::PostEffectList: return "post_effect_list";
+        case Op::DynamicLightSet: return "dynamic_light_set";
+        case Op::DynamicLightRemove: return "dynamic_light_remove";
+        case Op::DynamicLightClear: return "dynamic_light_clear";
+        case Op::ClientRaycast: return "client_raycast";
+        case Op::ClientBiomeGet: return "client_biome_get";
+        case Op::ClientLightSample: return "client_light_sample";
+        case Op::CameraPathPlay: return "camera_path_play";
+        case Op::CameraPathStop: return "camera_path_stop";
+        case Op::CameraShake: return "camera_shake";
+        case Op::AudioDspSet: return "audio_dsp_set";
+        case Op::AudioDspClear: return "audio_dsp_clear";
+        case Op::ParticleBurstSpawn: return "particle_burst_spawn";
+        case Op::WorldDecalSet: return "world_decal_set";
+        case Op::WorldDecalRemove: return "world_decal_remove";
+        case Op::PluginBusPublish: return "plugin_bus_publish";
+        case Op::PluginBusSubscribe: return "plugin_bus_subscribe";
+        case Op::ActorBoneOverrideSet: return "actor_bone_override_set";
+        case Op::ActorBoneOverrideClear: return "actor_bone_override_clear";
+        case Op::ActorTintSet: return "actor_tint_set";
+        case Op::ActorScaleSet: return "actor_scale_set";
+        case Op::ServerCustomProjectileSpawn: return "server_custom_projectile_spawn";
+        case Op::ServerCustomProjectileRemove: return "server_custom_projectile_remove";
+        case Op::ServerVolumeFill: return "server_volume_fill";
+        case Op::ServerVolumeCopy: return "server_volume_copy";
+        case Op::ServerVolumePaste: return "server_volume_paste";
+        case Op::ServerVolumeUndo: return "server_volume_undo";
+        case Op::ClientAtmosphereSet: return "client_atmosphere_set";
+        case Op::ClientAtmosphereClear: return "client_atmosphere_clear";
+        case Op::AudioEmitterSet: return "audio_emitter_set";
+        case Op::AudioEmitterRemove: return "audio_emitter_remove";
+        case Op::ClientWaypointSet: return "client_waypoint_set";
+        case Op::ClientWaypointRemove: return "client_waypoint_remove";
+        case Op::ClientWaypointClear: return "client_waypoint_clear";
         }
         return {};
     }
@@ -8594,11 +9160,13 @@ namespace perlin::abi {
         case Event::AsyncTask: return false;
         case Event::ItemUse: return true;
         case Event::ContentActors: return false;
+        case Event::PluginBusMessage: return false;
+        case Event::ProjectileHit: return false;
         }
         return false;
     }
 
-    inline constexpr std::array<Op, 489> kAllOps = {
+    inline constexpr std::array<Op, 525> kAllOps = {
         Op::Log,
         Op::Meta,
         Op::Clock,
@@ -9088,8 +9656,44 @@ namespace perlin::abi {
         Op::FormFieldText,
         Op::BookDraftReplace,
         Op::ClientPackExport,
+        Op::PostEffectSet,
+        Op::PostEffectRemove,
+        Op::PostEffectList,
+        Op::DynamicLightSet,
+        Op::DynamicLightRemove,
+        Op::DynamicLightClear,
+        Op::ClientRaycast,
+        Op::ClientBiomeGet,
+        Op::ClientLightSample,
+        Op::CameraPathPlay,
+        Op::CameraPathStop,
+        Op::CameraShake,
+        Op::AudioDspSet,
+        Op::AudioDspClear,
+        Op::ParticleBurstSpawn,
+        Op::WorldDecalSet,
+        Op::WorldDecalRemove,
+        Op::PluginBusPublish,
+        Op::PluginBusSubscribe,
+        Op::ActorBoneOverrideSet,
+        Op::ActorBoneOverrideClear,
+        Op::ActorTintSet,
+        Op::ActorScaleSet,
+        Op::ServerCustomProjectileSpawn,
+        Op::ServerCustomProjectileRemove,
+        Op::ServerVolumeFill,
+        Op::ServerVolumeCopy,
+        Op::ServerVolumePaste,
+        Op::ServerVolumeUndo,
+        Op::ClientAtmosphereSet,
+        Op::ClientAtmosphereClear,
+        Op::AudioEmitterSet,
+        Op::AudioEmitterRemove,
+        Op::ClientWaypointSet,
+        Op::ClientWaypointRemove,
+        Op::ClientWaypointClear,
     };
-    inline constexpr std::array<Event, 85> kAllEvents = {
+    inline constexpr std::array<Event, 87> kAllEvents = {
         Event::Load,
         Event::Unload,
         Event::Tick,
@@ -9175,5 +9779,7 @@ namespace perlin::abi {
         Event::AsyncTask,
         Event::ItemUse,
         Event::ContentActors,
+        Event::PluginBusMessage,
+        Event::ProjectileHit,
     };
 }

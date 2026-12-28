@@ -398,6 +398,36 @@ namespace perlin::abi::host {
         virtual Result<FormFieldTextResponse> OpFormFieldText(Ctx&, const FormFieldTextRequest&) { return std::unexpected(Status::Unavailable); }
         virtual Result<void> OpBookDraftReplace(Ctx&, const BookDraftReplaceRequest&) { return std::unexpected(Status::Unavailable); }
         virtual Result<ClientPackExportResponse> OpClientPackExport(Ctx&, const ClientPackExportRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<PostEffectSetResponse> OpPostEffectSet(Ctx&, const PostEffectSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpPostEffectRemove(Ctx&, const PostEffectRemoveRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<PostEffectListResponse> OpPostEffectList(Ctx&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpDynamicLightSet(Ctx&, const DynamicLightSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpDynamicLightRemove(Ctx&, const DynamicLightRemoveRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpDynamicLightClear(Ctx&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ClientRaycastResponse> OpClientRaycast(Ctx&, const ClientRaycastRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ClientBiomeGetResponse> OpClientBiomeGet(Ctx&, const ClientBiomeGetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ClientLightSampleResponse> OpClientLightSample(Ctx&, const ClientLightSampleRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<CameraPathPlayResponse> OpCameraPathPlay(Ctx&, const CameraPathPlayRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpCameraPathStop(Ctx&, const CameraPathStopRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpCameraShake(Ctx&, const CameraShakeRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpAudioDspSet(Ctx&, const AudioDspSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpAudioDspClear(Ctx&, const AudioDspClearRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpParticleBurstSpawn(Ctx&, const ParticleBurstSpawnRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpWorldDecalSet(Ctx&, const WorldDecalSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpWorldDecalRemove(Ctx&, const WorldDecalRemoveRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<PluginBusPublishResponse> OpPluginBusPublish(Ctx&, const PluginBusPublishRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpPluginBusSubscribe(Ctx&, const PluginBusSubscribeRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpActorBoneOverrideSet(Ctx&, const ActorBoneOverrideSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpActorBoneOverrideClear(Ctx&, const ActorBoneOverrideClearRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpActorTintSet(Ctx&, const ActorTintSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpActorScaleSet(Ctx&, const ActorScaleSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpClientAtmosphereSet(Ctx&, const ClientAtmosphereSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpClientAtmosphereClear(Ctx&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpAudioEmitterSet(Ctx&, const AudioEmitterSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpAudioEmitterRemove(Ctx&, const AudioEmitterRemoveRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpClientWaypointSet(Ctx&, const ClientWaypointSetRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpClientWaypointRemove(Ctx&, const ClientWaypointRemoveRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpClientWaypointClear(Ctx&) { return std::unexpected(Status::Unavailable); }
 
         void Bind(OpTable<Ctx>& table) {
             table.template Handle<Op::Log>([this](Ctx& c, const LogRequest& r) { return OpLog(c, r); });
@@ -792,6 +822,36 @@ namespace perlin::abi::host {
             table.template Handle<Op::FormFieldText>([this](Ctx& c, const FormFieldTextRequest& r) { return OpFormFieldText(c, r); });
             table.template Handle<Op::BookDraftReplace>([this](Ctx& c, const BookDraftReplaceRequest& r) { return OpBookDraftReplace(c, r); });
             table.template Handle<Op::ClientPackExport>([this](Ctx& c, const ClientPackExportRequest& r) { return OpClientPackExport(c, r); });
+            table.template Handle<Op::PostEffectSet>([this](Ctx& c, const PostEffectSetRequest& r) { return OpPostEffectSet(c, r); });
+            table.template Handle<Op::PostEffectRemove>([this](Ctx& c, const PostEffectRemoveRequest& r) { return OpPostEffectRemove(c, r); });
+            table.template Handle<Op::PostEffectList>([this](Ctx& c) { return OpPostEffectList(c); });
+            table.template Handle<Op::DynamicLightSet>([this](Ctx& c, const DynamicLightSetRequest& r) { return OpDynamicLightSet(c, r); });
+            table.template Handle<Op::DynamicLightRemove>([this](Ctx& c, const DynamicLightRemoveRequest& r) { return OpDynamicLightRemove(c, r); });
+            table.template Handle<Op::DynamicLightClear>([this](Ctx& c) { return OpDynamicLightClear(c); });
+            table.template Handle<Op::ClientRaycast>([this](Ctx& c, const ClientRaycastRequest& r) { return OpClientRaycast(c, r); });
+            table.template Handle<Op::ClientBiomeGet>([this](Ctx& c, const ClientBiomeGetRequest& r) { return OpClientBiomeGet(c, r); });
+            table.template Handle<Op::ClientLightSample>([this](Ctx& c, const ClientLightSampleRequest& r) { return OpClientLightSample(c, r); });
+            table.template Handle<Op::CameraPathPlay>([this](Ctx& c, const CameraPathPlayRequest& r) { return OpCameraPathPlay(c, r); });
+            table.template Handle<Op::CameraPathStop>([this](Ctx& c, const CameraPathStopRequest& r) { return OpCameraPathStop(c, r); });
+            table.template Handle<Op::CameraShake>([this](Ctx& c, const CameraShakeRequest& r) { return OpCameraShake(c, r); });
+            table.template Handle<Op::AudioDspSet>([this](Ctx& c, const AudioDspSetRequest& r) { return OpAudioDspSet(c, r); });
+            table.template Handle<Op::AudioDspClear>([this](Ctx& c, const AudioDspClearRequest& r) { return OpAudioDspClear(c, r); });
+            table.template Handle<Op::ParticleBurstSpawn>([this](Ctx& c, const ParticleBurstSpawnRequest& r) { return OpParticleBurstSpawn(c, r); });
+            table.template Handle<Op::WorldDecalSet>([this](Ctx& c, const WorldDecalSetRequest& r) { return OpWorldDecalSet(c, r); });
+            table.template Handle<Op::WorldDecalRemove>([this](Ctx& c, const WorldDecalRemoveRequest& r) { return OpWorldDecalRemove(c, r); });
+            table.template Handle<Op::PluginBusPublish>([this](Ctx& c, const PluginBusPublishRequest& r) { return OpPluginBusPublish(c, r); });
+            table.template Handle<Op::PluginBusSubscribe>([this](Ctx& c, const PluginBusSubscribeRequest& r) { return OpPluginBusSubscribe(c, r); });
+            table.template Handle<Op::ActorBoneOverrideSet>([this](Ctx& c, const ActorBoneOverrideSetRequest& r) { return OpActorBoneOverrideSet(c, r); });
+            table.template Handle<Op::ActorBoneOverrideClear>([this](Ctx& c, const ActorBoneOverrideClearRequest& r) { return OpActorBoneOverrideClear(c, r); });
+            table.template Handle<Op::ActorTintSet>([this](Ctx& c, const ActorTintSetRequest& r) { return OpActorTintSet(c, r); });
+            table.template Handle<Op::ActorScaleSet>([this](Ctx& c, const ActorScaleSetRequest& r) { return OpActorScaleSet(c, r); });
+            table.template Handle<Op::ClientAtmosphereSet>([this](Ctx& c, const ClientAtmosphereSetRequest& r) { return OpClientAtmosphereSet(c, r); });
+            table.template Handle<Op::ClientAtmosphereClear>([this](Ctx& c) { return OpClientAtmosphereClear(c); });
+            table.template Handle<Op::AudioEmitterSet>([this](Ctx& c, const AudioEmitterSetRequest& r) { return OpAudioEmitterSet(c, r); });
+            table.template Handle<Op::AudioEmitterRemove>([this](Ctx& c, const AudioEmitterRemoveRequest& r) { return OpAudioEmitterRemove(c, r); });
+            table.template Handle<Op::ClientWaypointSet>([this](Ctx& c, const ClientWaypointSetRequest& r) { return OpClientWaypointSet(c, r); });
+            table.template Handle<Op::ClientWaypointRemove>([this](Ctx& c, const ClientWaypointRemoveRequest& r) { return OpClientWaypointRemove(c, r); });
+            table.template Handle<Op::ClientWaypointClear>([this](Ctx& c) { return OpClientWaypointClear(c); });
         }
     };
 }

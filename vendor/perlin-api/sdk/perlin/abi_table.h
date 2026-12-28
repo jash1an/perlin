@@ -1,7 +1,7 @@
 #ifndef PERLIN_ABI_TABLE_H
 #define PERLIN_ABI_TABLE_H
 
-#define PERLIN_ABI_VERSION 21
+#define PERLIN_ABI_VERSION 23
 
 #define PERLIN_ABI_OPS(X) \
     X(Log, 0x0001, LogRequest, Nothing, None, Both) \
@@ -492,7 +492,43 @@
     X(FormFocus, 0x9808, FormFocusRequest, Nothing, Control, Client) \
     X(FormFieldText, 0x9809, FormFieldTextRequest, FormFieldTextResponse, Control, Client) \
     X(BookDraftReplace, 0x980A, BookDraftReplaceRequest, Nothing, Control, Client) \
-    X(ClientPackExport, 0x980B, ClientPackExportRequest, ClientPackExportResponse, Files, Client)
+    X(ClientPackExport, 0x980B, ClientPackExportRequest, ClientPackExportResponse, Files, Client) \
+    X(PostEffectSet, 0x9900, PostEffectSetRequest, PostEffectSetResponse, Gpu, Client) \
+    X(PostEffectRemove, 0x9901, PostEffectRemoveRequest, Nothing, Gpu, Client) \
+    X(PostEffectList, 0x9902, Nothing, PostEffectListResponse, None, Client) \
+    X(DynamicLightSet, 0x9903, DynamicLightSetRequest, Nothing, Gpu, Client) \
+    X(DynamicLightRemove, 0x9904, DynamicLightRemoveRequest, Nothing, Gpu, Client) \
+    X(DynamicLightClear, 0x9905, Nothing, Nothing, Gpu, Client) \
+    X(ClientRaycast, 0x9906, ClientRaycastRequest, ClientRaycastResponse, None, Client) \
+    X(ClientBiomeGet, 0x9907, ClientBiomeGetRequest, ClientBiomeGetResponse, None, Client) \
+    X(ClientLightSample, 0x9908, ClientLightSampleRequest, ClientLightSampleResponse, None, Client) \
+    X(CameraPathPlay, 0x9909, CameraPathPlayRequest, CameraPathPlayResponse, Control, Client) \
+    X(CameraPathStop, 0x990A, CameraPathStopRequest, Nothing, Control, Client) \
+    X(CameraShake, 0x990B, CameraShakeRequest, Nothing, Control, Client) \
+    X(AudioDspSet, 0x990C, AudioDspSetRequest, Nothing, Control, Client) \
+    X(AudioDspClear, 0x990D, AudioDspClearRequest, Nothing, Control, Client) \
+    X(ParticleBurstSpawn, 0x990E, ParticleBurstSpawnRequest, Nothing, Gpu, Client) \
+    X(WorldDecalSet, 0x990F, WorldDecalSetRequest, Nothing, Gpu, Client) \
+    X(WorldDecalRemove, 0x9910, WorldDecalRemoveRequest, Nothing, Gpu, Client) \
+    X(PluginBusPublish, 0x9911, PluginBusPublishRequest, PluginBusPublishResponse, None, Both) \
+    X(PluginBusSubscribe, 0x9912, PluginBusSubscribeRequest, Nothing, None, Both) \
+    X(ActorBoneOverrideSet, 0x9A00, ActorBoneOverrideSetRequest, Nothing, Control, Client) \
+    X(ActorBoneOverrideClear, 0x9A01, ActorBoneOverrideClearRequest, Nothing, Control, Client) \
+    X(ActorTintSet, 0x9A02, ActorTintSetRequest, Nothing, Control, Client) \
+    X(ActorScaleSet, 0x9A03, ActorScaleSetRequest, Nothing, Control, Client) \
+    X(ServerCustomProjectileSpawn, 0x9A04, ServerCustomProjectileSpawnRequest, ServerCustomProjectileSpawnResponse, World, Server) \
+    X(ServerCustomProjectileRemove, 0x9A05, ServerCustomProjectileRemoveRequest, Nothing, World, Server) \
+    X(ServerVolumeFill, 0x9A06, ServerVolumeFillRequest, ServerVolumeFillResponse, World, Server) \
+    X(ServerVolumeCopy, 0x9A07, ServerVolumeCopyRequest, ServerVolumeCopyResponse, World, Server) \
+    X(ServerVolumePaste, 0x9A08, ServerVolumePasteRequest, ServerVolumePasteResponse, World, Server) \
+    X(ServerVolumeUndo, 0x9A09, ServerVolumeUndoRequest, ServerVolumeUndoResponse, World, Server) \
+    X(ClientAtmosphereSet, 0x9A0A, ClientAtmosphereSetRequest, Nothing, Gpu, Client) \
+    X(ClientAtmosphereClear, 0x9A0B, Nothing, Nothing, Gpu, Client) \
+    X(AudioEmitterSet, 0x9A0C, AudioEmitterSetRequest, Nothing, Control, Client) \
+    X(AudioEmitterRemove, 0x9A0D, AudioEmitterRemoveRequest, Nothing, Control, Client) \
+    X(ClientWaypointSet, 0x9A0E, ClientWaypointSetRequest, Nothing, Control, Client) \
+    X(ClientWaypointRemove, 0x9A0F, ClientWaypointRemoveRequest, Nothing, Control, Client) \
+    X(ClientWaypointClear, 0x9A10, Nothing, Nothing, Control, Client)
 
 #define PERLIN_ABI_EVENTS(X) \
     X(Load, 1, EventNothing, Both, Internal) \
@@ -579,6 +615,8 @@
     X(AfterHandTick, 111, EventTick, Client, Method) \
     X(AsyncTask, 116, AsyncWork, Client, Method) \
     X(ItemUse, 117, EventItemUse, Server, Method) \
-    X(ContentActors, 118, EventContentActors, Server, Method)
+    X(ContentActors, 118, EventContentActors, Server, Method) \
+    X(PluginBusMessage, 119, EventPluginBusMessage, Both, Method) \
+    X(ProjectileHit, 120, EventProjectileHit, Server, Method)
 
 #endif

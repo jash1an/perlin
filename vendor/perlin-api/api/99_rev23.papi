@@ -1,0 +1,116 @@
+struct BoneTransform @since(23) @doc("Local transform override for an actor bone") {
+    bone: string;
+    tx: f32;
+    ty: f32;
+    tz: f32;
+    rx: f32;
+    ry: f32;
+    rz: f32;
+    sx: f32;
+    sy: f32;
+    sz: f32;
+}
+
+struct CustomProjectile @since(23) @doc("Server-authoritative custom physics projectile") {
+    x: f64;
+    y: f64;
+    z: f64;
+    vx: f64;
+    vy: f64;
+    vz: f64;
+    gravity: f32;
+    radius: f32;
+    bounces: i32;
+    owner: u64;
+    tag: string;
+    trailParticle: string;
+    lifetimeMs: u32;
+}
+
+struct EventProjectileHit @since(23) @doc("Raised when a custom server projectile hits a block or entity") {
+    id: u64;
+    tag: string;
+    kind: AimKind;
+    x: f64;
+    y: f64;
+    z: f64;
+    entity: u64;
+    blockX: i32;
+    blockY: i32;
+    blockZ: i32;
+    face: Face;
+}
+
+struct BlockVolume @since(23) @doc("Axis-aligned block volume in a server dimension") {
+    x1: i32;
+    y1: i32;
+    z1: i32;
+    x2: i32;
+    y2: i32;
+    z2: i32;
+    dimension: Dimension;
+}
+
+struct AtmosphereOverride @since(23) @doc("Client sky, fog, sun, star, and cloud overrides") {
+    enabled: bool;
+    skyTopColor: u32;
+    skyHorizonColor: u32;
+    fogColor: u32;
+    fogStart: f32;
+    fogEnd: f32;
+    sunColor: u32;
+    sunSize: f32;
+    starBrightness: f32;
+    cloudHeight: f32;
+}
+
+struct SpatialEmitter @since(23) @doc("Persistent 3D audio emitter attached to a position or entity") {
+    id: u64;
+    sound: string;
+    category: AudioCategory;
+    x: f64;
+    y: f64;
+    z: f64;
+    entity: u64;
+    volume: f32;
+    pitch: f32;
+    range: f32;
+    loop: bool;
+}
+
+struct WorldWaypoint @since(23) @doc("Client-side in-world HUD waypoint marker") {
+    id: string;
+    label: string;
+    x: f64;
+    y: f64;
+    z: f64;
+    color: u32;
+    icon: string;
+    maxDistance: f32;
+    showDistance: bool;
+}
+
+op ActorBoneOverrideSet = 0x9A00 @since(23) @hosts(client) @permission(Control) @category(actors) @doc("Override local bone transforms on a rendered actor") (actor: u64, bones: list<BoneTransform>);
+op ActorBoneOverrideClear = 0x9A01 @since(23) @hosts(client) @permission(Control) @category(actors) @doc("Clear bone transform overrides on an actor") (actor: u64);
+op ActorTintSet = 0x9A02 @since(23) @hosts(client) @permission(Control) @category(actors) @doc("Set RGBA multiply tint and emissive strength on an actor") (actor: u64, r: f32, g: f32, b: f32, a: f32, emissive: f32);
+op ActorScaleSet = 0x9A03 @since(23) @hosts(client) @permission(Control) @category(actors) @doc("Set non-uniform visual scale on an actor") (actor: u64, sx: f32, sy: f32, sz: f32);
+
+op ServerCustomProjectileSpawn = 0x9A04 @since(23) @hosts(server) @permission(World) @category(world) @doc("Spawn a server-authoritative custom physics projectile") (projectile: CustomProjectile) -> (id: u64);
+op ServerCustomProjectileRemove = 0x9A05 @since(23) @hosts(server) @permission(World) @category(world) @doc("Remove an active custom projectile by id") (id: u64);
+
+op ServerVolumeFill = 0x9A06 @since(23) @hosts(server) @permission(World) @category(world) @doc("Fill a block volume with a block id and return an undo handle") (volume: BlockVolume, blockName: string, replaceOnly: string) -> (changed: u32, undoHandle: u64);
+op ServerVolumeCopy = 0x9A07 @since(23) @hosts(server) @permission(World) @category(world) @doc("Copy a block volume into a reusable blueprint handle") (volume: BlockVolume) -> (blueprint: u64, blocks: u32);
+op ServerVolumePaste = 0x9A08 @since(23) @hosts(server) @permission(World) @category(world) @doc("Paste a blueprint handle at an origin and return an undo handle") (blueprint: u64, dimension: Dimension, x: i32, y: i32, z: i32, rotation: i32, skipAir: bool) -> (changed: u32, undoHandle: u64);
+op ServerVolumeUndo = 0x9A09 @since(23) @hosts(server) @permission(World) @category(world) @doc("Undo a previous volume fill or paste operation") (undoHandle: u64) -> (restored: u32);
+
+op ClientAtmosphereSet = 0x9A0A @since(23) @hosts(client) @permission(Gpu) @category(render) @doc("Override client sky, fog, sun, star, and cloud rendering") (atmosphere: AtmosphereOverride);
+op ClientAtmosphereClear = 0x9A0B @since(23) @hosts(client) @permission(Gpu) @category(render) @doc("Clear client atmosphere overrides");
+
+op AudioEmitterSet = 0x9A0C @since(23) @hosts(client) @permission(Control) @category(audio) @doc("Create or update a persistent 3D spatial audio emitter") (emitter: SpatialEmitter);
+op AudioEmitterRemove = 0x9A0D @since(23) @hosts(client) @permission(Control) @category(audio) @doc("Remove a persistent 3D spatial audio emitter") (id: u64);
+
+op ClientWaypointSet = 0x9A0E @since(23) @hosts(client) @permission(Control) @category(ui) @doc("Create or update an in-world HUD waypoint marker") (waypoint: WorldWaypoint);
+op ClientWaypointRemove = 0x9A0F @since(23) @hosts(client) @permission(Control) @category(ui) @doc("Remove an in-world HUD waypoint marker") (id: string);
+op ClientWaypointClear = 0x9A10 @since(23) @hosts(client) @permission(Control) @category(ui) @doc("Clear all plugin-owned HUD waypoint markers");
+
+event ProjectileHit = 120 @since(23) @hosts(server) @category(world) EventProjectileHit;

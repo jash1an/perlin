@@ -1469,4 +1469,112 @@ namespace perlin::api {
     inline ::perlin::Result<::perlin::abi::ClientPackExportResponse> client_pack_export(std::string name) {
         return ::perlin::call<::perlin::abi::Op::ClientPackExport>(::perlin::abi::ClientPackExportRequest{std::move(name)});
     }
+    inline ::perlin::Result<::perlin::abi::PostEffectSetResponse> post_effect_set(::perlin::abi::PostEffectPass pass) {
+        return ::perlin::call<::perlin::abi::Op::PostEffectSet>(::perlin::abi::PostEffectSetRequest{std::move(pass)});
+    }
+    inline ::perlin::Result<void> post_effect_remove(std::string id) {
+        return ::perlin::call<::perlin::abi::Op::PostEffectRemove>(::perlin::abi::PostEffectRemoveRequest{std::move(id)});
+    }
+    inline ::perlin::Result<::perlin::abi::PostEffectListResponse> post_effect_list() {
+        return ::perlin::call<::perlin::abi::Op::PostEffectList>();
+    }
+    inline ::perlin::Result<void> dynamic_light_set(::perlin::abi::DynamicLight light) {
+        return ::perlin::call<::perlin::abi::Op::DynamicLightSet>(::perlin::abi::DynamicLightSetRequest{std::move(light)});
+    }
+    inline ::perlin::Result<void> dynamic_light_remove(uint64_t id) {
+        return ::perlin::call<::perlin::abi::Op::DynamicLightRemove>(::perlin::abi::DynamicLightRemoveRequest{id});
+    }
+    inline ::perlin::Result<void> dynamic_light_clear() {
+        return ::perlin::call<::perlin::abi::Op::DynamicLightClear>();
+    }
+    inline ::perlin::Result<::perlin::abi::ClientRaycastResponse> client_raycast(double x, double y, double z, double dx, double dy, double dz, float maxDistance, bool includeEntities, bool includeFluids) {
+        return ::perlin::call<::perlin::abi::Op::ClientRaycast>(::perlin::abi::ClientRaycastRequest{x, y, z, dx, dy, dz, maxDistance, includeEntities, includeFluids});
+    }
+    inline ::perlin::Result<::perlin::abi::ClientBiomeGetResponse> client_biome_get(int32_t x, int32_t y, int32_t z) {
+        return ::perlin::call<::perlin::abi::Op::ClientBiomeGet>(::perlin::abi::ClientBiomeGetRequest{x, y, z});
+    }
+    inline ::perlin::Result<::perlin::abi::ClientLightSampleResponse> client_light_sample(int32_t x, int32_t y, int32_t z) {
+        return ::perlin::call<::perlin::abi::Op::ClientLightSample>(::perlin::abi::ClientLightSampleRequest{x, y, z});
+    }
+    inline ::perlin::Result<::perlin::abi::CameraPathPlayResponse> camera_path_play(std::vector<::perlin::abi::CameraKeyframe> keyframes, bool loop, bool relative) {
+        return ::perlin::call<::perlin::abi::Op::CameraPathPlay>(::perlin::abi::CameraPathPlayRequest{std::move(keyframes), loop, relative});
+    }
+    inline ::perlin::Result<void> camera_path_stop(uint64_t handle) {
+        return ::perlin::call<::perlin::abi::Op::CameraPathStop>(::perlin::abi::CameraPathStopRequest{handle});
+    }
+    inline ::perlin::Result<void> camera_shake(float intensity, uint32_t durationMs, float frequency) {
+        return ::perlin::call<::perlin::abi::Op::CameraShake>(::perlin::abi::CameraShakeRequest{intensity, durationMs, frequency});
+    }
+    inline ::perlin::Result<void> audio_dsp_set(::perlin::abi::AudioCategory category, ::perlin::abi::AudioDspPreset preset) {
+        return ::perlin::call<::perlin::abi::Op::AudioDspSet>(::perlin::abi::AudioDspSetRequest{category, std::move(preset)});
+    }
+    inline ::perlin::Result<void> audio_dsp_clear(::perlin::abi::AudioCategory category) {
+        return ::perlin::call<::perlin::abi::Op::AudioDspClear>(::perlin::abi::AudioDspClearRequest{category});
+    }
+    inline ::perlin::Result<void> particle_burst_spawn(::perlin::abi::ParticleBurst burst) {
+        return ::perlin::call<::perlin::abi::Op::ParticleBurstSpawn>(::perlin::abi::ParticleBurstSpawnRequest{std::move(burst)});
+    }
+    inline ::perlin::Result<void> world_decal_set(::perlin::abi::WorldDecal decal) {
+        return ::perlin::call<::perlin::abi::Op::WorldDecalSet>(::perlin::abi::WorldDecalSetRequest{std::move(decal)});
+    }
+    inline ::perlin::Result<void> world_decal_remove(uint64_t id) {
+        return ::perlin::call<::perlin::abi::Op::WorldDecalRemove>(::perlin::abi::WorldDecalRemoveRequest{id});
+    }
+    inline ::perlin::Result<::perlin::abi::PluginBusPublishResponse> plugin_bus_publish(std::string topic, std::vector<uint8_t> payload) {
+        return ::perlin::call<::perlin::abi::Op::PluginBusPublish>(::perlin::abi::PluginBusPublishRequest{std::move(topic), std::move(payload)});
+    }
+    inline ::perlin::Result<void> plugin_bus_subscribe(std::string topic, bool enabled) {
+        return ::perlin::call<::perlin::abi::Op::PluginBusSubscribe>(::perlin::abi::PluginBusSubscribeRequest{std::move(topic), enabled});
+    }
+    inline ::perlin::Result<void> actor_bone_override_set(uint64_t actor, std::vector<::perlin::abi::BoneTransform> bones) {
+        return ::perlin::call<::perlin::abi::Op::ActorBoneOverrideSet>(::perlin::abi::ActorBoneOverrideSetRequest{actor, std::move(bones)});
+    }
+    inline ::perlin::Result<void> actor_bone_override_clear(uint64_t actor) {
+        return ::perlin::call<::perlin::abi::Op::ActorBoneOverrideClear>(::perlin::abi::ActorBoneOverrideClearRequest{actor});
+    }
+    inline ::perlin::Result<void> actor_tint_set(uint64_t actor, float r, float g, float b, float a, float emissive) {
+        return ::perlin::call<::perlin::abi::Op::ActorTintSet>(::perlin::abi::ActorTintSetRequest{actor, r, g, b, a, emissive});
+    }
+    inline ::perlin::Result<void> actor_scale_set(uint64_t actor, float sx, float sy, float sz) {
+        return ::perlin::call<::perlin::abi::Op::ActorScaleSet>(::perlin::abi::ActorScaleSetRequest{actor, sx, sy, sz});
+    }
+    inline ::perlin::Result<::perlin::abi::ServerCustomProjectileSpawnResponse> server_custom_projectile_spawn(::perlin::abi::CustomProjectile projectile) {
+        return ::perlin::call<::perlin::abi::Op::ServerCustomProjectileSpawn>(::perlin::abi::ServerCustomProjectileSpawnRequest{std::move(projectile)});
+    }
+    inline ::perlin::Result<void> server_custom_projectile_remove(uint64_t id) {
+        return ::perlin::call<::perlin::abi::Op::ServerCustomProjectileRemove>(::perlin::abi::ServerCustomProjectileRemoveRequest{id});
+    }
+    inline ::perlin::Result<::perlin::abi::ServerVolumeFillResponse> server_volume_fill(::perlin::abi::BlockVolume volume, std::string blockName, std::string replaceOnly) {
+        return ::perlin::call<::perlin::abi::Op::ServerVolumeFill>(::perlin::abi::ServerVolumeFillRequest{std::move(volume), std::move(blockName), std::move(replaceOnly)});
+    }
+    inline ::perlin::Result<::perlin::abi::ServerVolumeCopyResponse> server_volume_copy(::perlin::abi::BlockVolume volume) {
+        return ::perlin::call<::perlin::abi::Op::ServerVolumeCopy>(::perlin::abi::ServerVolumeCopyRequest{std::move(volume)});
+    }
+    inline ::perlin::Result<::perlin::abi::ServerVolumePasteResponse> server_volume_paste(uint64_t blueprint, ::perlin::abi::Dimension dimension, int32_t x, int32_t y, int32_t z, int32_t rotation, bool skipAir) {
+        return ::perlin::call<::perlin::abi::Op::ServerVolumePaste>(::perlin::abi::ServerVolumePasteRequest{blueprint, dimension, x, y, z, rotation, skipAir});
+    }
+    inline ::perlin::Result<::perlin::abi::ServerVolumeUndoResponse> server_volume_undo(uint64_t undoHandle) {
+        return ::perlin::call<::perlin::abi::Op::ServerVolumeUndo>(::perlin::abi::ServerVolumeUndoRequest{undoHandle});
+    }
+    inline ::perlin::Result<void> client_atmosphere_set(::perlin::abi::AtmosphereOverride atmosphere) {
+        return ::perlin::call<::perlin::abi::Op::ClientAtmosphereSet>(::perlin::abi::ClientAtmosphereSetRequest{std::move(atmosphere)});
+    }
+    inline ::perlin::Result<void> client_atmosphere_clear() {
+        return ::perlin::call<::perlin::abi::Op::ClientAtmosphereClear>();
+    }
+    inline ::perlin::Result<void> audio_emitter_set(::perlin::abi::SpatialEmitter emitter) {
+        return ::perlin::call<::perlin::abi::Op::AudioEmitterSet>(::perlin::abi::AudioEmitterSetRequest{std::move(emitter)});
+    }
+    inline ::perlin::Result<void> audio_emitter_remove(uint64_t id) {
+        return ::perlin::call<::perlin::abi::Op::AudioEmitterRemove>(::perlin::abi::AudioEmitterRemoveRequest{id});
+    }
+    inline ::perlin::Result<void> client_waypoint_set(::perlin::abi::WorldWaypoint waypoint) {
+        return ::perlin::call<::perlin::abi::Op::ClientWaypointSet>(::perlin::abi::ClientWaypointSetRequest{std::move(waypoint)});
+    }
+    inline ::perlin::Result<void> client_waypoint_remove(std::string id) {
+        return ::perlin::call<::perlin::abi::Op::ClientWaypointRemove>(::perlin::abi::ClientWaypointRemoveRequest{std::move(id)});
+    }
+    inline ::perlin::Result<void> client_waypoint_clear() {
+        return ::perlin::call<::perlin::abi::Op::ClientWaypointClear>();
+    }
 }

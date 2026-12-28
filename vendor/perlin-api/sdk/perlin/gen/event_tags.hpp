@@ -86,4 +86,6 @@ namespace perlin::event {
     using AsyncTask = EventTag<abi::Event::AsyncTask>;
     using ItemUse = EventTag<abi::Event::ItemUse>;
     using ContentActors = EventTag<abi::Event::ContentActors>;
+    using PluginBusMessage = EventTag<abi::Event::PluginBusMessage>;
+    using ProjectileHit = EventTag<abi::Event::ProjectileHit>;
 }

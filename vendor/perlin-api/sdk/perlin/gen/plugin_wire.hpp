@@ -325,4 +325,12 @@ template <class T> void wire_events(T& self, Context& ctx) {
         ctx.on<event::ContentActors>([&self](const typename event::ContentActors::Payload& p) { return self.onContentActors(p); });
     else if constexpr (requires(T& t) { t.onContentActors(); })
         ctx.on<event::ContentActors>([&self]() { return self.onContentActors(); });
+    if constexpr (requires(T& t, const typename event::PluginBusMessage::Payload& p) { t.onPluginBusMessage(p); })
+        ctx.on<event::PluginBusMessage>([&self](const typename event::PluginBusMessage::Payload& p) { return self.onPluginBusMessage(p); });
+    else if constexpr (requires(T& t) { t.onPluginBusMessage(); })
+        ctx.on<event::PluginBusMessage>([&self]() { return self.onPluginBusMessage(); });
+    if constexpr (requires(T& t, const typename event::ProjectileHit::Payload& p) { t.onProjectileHit(p); })
+        ctx.on<event::ProjectileHit>([&self](const typename event::ProjectileHit::Payload& p) { return self.onProjectileHit(p); });
+    else if constexpr (requires(T& t) { t.onProjectileHit(); })
+        ctx.on<event::ProjectileHit>([&self]() { return self.onProjectileHit(); });
 }

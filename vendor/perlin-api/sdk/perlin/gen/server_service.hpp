@@ -135,6 +135,14 @@ namespace perlin::abi::host {
         virtual Result<void> OpMachineWrite(Ctx&, const MachineWriteRequest&) { return std::unexpected(Status::Unavailable); }
         virtual Result<void> OpChunkFeatureRegister(Ctx&, const ChunkFeature&) { return std::unexpected(Status::Unavailable); }
         virtual Result<Dimension> OpContentDimensionRegister(Ctx&, const ContentDimension&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<PluginBusPublishResponse> OpPluginBusPublish(Ctx&, const PluginBusPublishRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpPluginBusSubscribe(Ctx&, const PluginBusSubscribeRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ServerCustomProjectileSpawnResponse> OpServerCustomProjectileSpawn(Ctx&, const ServerCustomProjectileSpawnRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<void> OpServerCustomProjectileRemove(Ctx&, const ServerCustomProjectileRemoveRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ServerVolumeFillResponse> OpServerVolumeFill(Ctx&, const ServerVolumeFillRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ServerVolumeCopyResponse> OpServerVolumeCopy(Ctx&, const ServerVolumeCopyRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ServerVolumePasteResponse> OpServerVolumePaste(Ctx&, const ServerVolumePasteRequest&) { return std::unexpected(Status::Unavailable); }
+        virtual Result<ServerVolumeUndoResponse> OpServerVolumeUndo(Ctx&, const ServerVolumeUndoRequest&) { return std::unexpected(Status::Unavailable); }
 
         void Bind(OpTable<Ctx>& table) {
             table.template Handle<Op::Log>([this](Ctx& c, const LogRequest& r) { return OpLog(c, r); });
@@ -266,6 +274,14 @@ namespace perlin::abi::host {
             table.template Handle<Op::MachineWrite>([this](Ctx& c, const MachineWriteRequest& r) { return OpMachineWrite(c, r); });
             table.template Handle<Op::ChunkFeatureRegister>([this](Ctx& c, const ChunkFeature& r) { return OpChunkFeatureRegister(c, r); });
             table.template Handle<Op::ContentDimensionRegister>([this](Ctx& c, const ContentDimension& r) { return OpContentDimensionRegister(c, r); });
+            table.template Handle<Op::PluginBusPublish>([this](Ctx& c, const PluginBusPublishRequest& r) { return OpPluginBusPublish(c, r); });
+            table.template Handle<Op::PluginBusSubscribe>([this](Ctx& c, const PluginBusSubscribeRequest& r) { return OpPluginBusSubscribe(c, r); });
+            table.template Handle<Op::ServerCustomProjectileSpawn>([this](Ctx& c, const ServerCustomProjectileSpawnRequest& r) { return OpServerCustomProjectileSpawn(c, r); });
+            table.template Handle<Op::ServerCustomProjectileRemove>([this](Ctx& c, const ServerCustomProjectileRemoveRequest& r) { return OpServerCustomProjectileRemove(c, r); });
+            table.template Handle<Op::ServerVolumeFill>([this](Ctx& c, const ServerVolumeFillRequest& r) { return OpServerVolumeFill(c, r); });
+            table.template Handle<Op::ServerVolumeCopy>([this](Ctx& c, const ServerVolumeCopyRequest& r) { return OpServerVolumeCopy(c, r); });
+            table.template Handle<Op::ServerVolumePaste>([this](Ctx& c, const ServerVolumePasteRequest& r) { return OpServerVolumePaste(c, r); });
+            table.template Handle<Op::ServerVolumeUndo>([this](Ctx& c, const ServerVolumeUndoRequest& r) { return OpServerVolumeUndo(c, r); });
         }
     };
 }

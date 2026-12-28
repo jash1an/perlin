@@ -1,4 +1,4 @@
-# Perlin mod API reference (schema v21)
+# Perlin mod API reference (schema v23)
 
 Generated from `api/*.papi` by `codegen/generate.py`. Edit the schema, not this file.
 
@@ -515,6 +515,42 @@ Generated from `api/*.papi` by `codegen/generate.py`. Edit the schema, not this 
 | 0x9809 | FormFieldText | `perlin_form_field_text` | [FormFieldTextRequest](#formfieldtextrequest) | [FormFieldTextResponse](#formfieldtextresponse) | client | Control | `@since(21)` `@category(ui)` |
 | 0x980A | BookDraftReplace | `perlin_book_draft_replace` | [BookDraftReplaceRequest](#bookdraftreplacerequest) | - | client | Control | `@since(21)` `@category(ui)` |
 | 0x980B | ClientPackExport | `perlin_client_pack_export` | [ClientPackExportRequest](#clientpackexportrequest) | [ClientPackExportResponse](#clientpackexportresponse) | client | Files | `@since(21)` `@category(resources)` |
+| 0x9900 | PostEffectSet | `perlin_post_effect_set` | [PostEffectSetRequest](#posteffectsetrequest) | [PostEffectSetResponse](#posteffectsetresponse) | client | Gpu | Register or update a custom post-processing shader pass `@since(22)` `@category(render)` |
+| 0x9901 | PostEffectRemove | `perlin_post_effect_remove` | [PostEffectRemoveRequest](#posteffectremoverequest) | - | client | Gpu | Remove a custom post-processing shader pass `@since(22)` `@category(render)` |
+| 0x9902 | PostEffectList | `perlin_post_effect_list` | - | [PostEffectListResponse](#posteffectlistresponse) | client | - | List active post-processing shader passes `@since(22)` `@category(render)` |
+| 0x9903 | DynamicLightSet | `perlin_dynamic_light_set` | [DynamicLightSetRequest](#dynamiclightsetrequest) | - | client | Gpu | Create or update a plugin-owned dynamic colored point light `@since(22)` `@category(render)` |
+| 0x9904 | DynamicLightRemove | `perlin_dynamic_light_remove` | [DynamicLightRemoveRequest](#dynamiclightremoverequest) | - | client | Gpu | Remove a dynamic light by id `@since(22)` `@category(render)` |
+| 0x9905 | DynamicLightClear | `perlin_dynamic_light_clear` | - | - | client | Gpu | Clear all plugin-owned dynamic lights `@since(22)` `@category(render)` |
+| 0x9906 | ClientRaycast | `perlin_client_raycast` | [ClientRaycastRequest](#clientraycastrequest) | [ClientRaycastResponse](#clientraycastresponse) | client | - | Cast an arbitrary ray through the client world `@since(22)` `@category(world)` |
+| 0x9907 | ClientBiomeGet | `perlin_client_biome_get` | [ClientBiomeGetRequest](#clientbiomegetrequest) | [ClientBiomeGetResponse](#clientbiomegetresponse) | client | - | Sample biome properties at a world position `@since(22)` `@category(world)` |
+| 0x9908 | ClientLightSample | `perlin_client_light_sample` | [ClientLightSampleRequest](#clientlightsamplerequest) | [ClientLightSampleResponse](#clientlightsampleresponse) | client | - | Query block and sky light levels at a world position `@since(22)` `@category(world)` |
+| 0x9909 | CameraPathPlay | `perlin_camera_path_play` | [CameraPathPlayRequest](#camerapathplayrequest) | [CameraPathPlayResponse](#camerapathplayresponse) | client | Control | Play a keyframed cinematic camera path `@since(22)` `@category(camera)` |
+| 0x990A | CameraPathStop | `perlin_camera_path_stop` | [CameraPathStopRequest](#camerapathstoprequest) | - | client | Control | Stop an active camera path `@since(22)` `@category(camera)` |
+| 0x990B | CameraShake | `perlin_camera_shake` | [CameraShakeRequest](#camerashakerequest) | - | client | Control | Trigger a procedural decaying camera shake `@since(22)` `@category(camera)` |
+| 0x990C | AudioDspSet | `perlin_audio_dsp_set` | [AudioDspSetRequest](#audiodspsetrequest) | - | client | Control | Apply real-time DSP effects to an audio category bus `@since(22)` `@category(audio)` |
+| 0x990D | AudioDspClear | `perlin_audio_dsp_clear` | [AudioDspClearRequest](#audiodspclearrequest) | - | client | Control | Clear real-time DSP effects from an audio category bus `@since(22)` `@category(audio)` |
+| 0x990E | ParticleBurstSpawn | `perlin_particle_burst_spawn` | [ParticleBurstSpawnRequest](#particleburstspawnrequest) | - | client | Gpu | Spawn a colored and scaled particle burst `@since(22)` `@category(render)` |
+| 0x990F | WorldDecalSet | `perlin_world_decal_set` | [WorldDecalSetRequest](#worlddecalsetrequest) | - | client | Gpu | Place or update a projected decal on a block surface `@since(22)` `@category(render)` |
+| 0x9910 | WorldDecalRemove | `perlin_world_decal_remove` | [WorldDecalRemoveRequest](#worlddecalremoverequest) | - | client | Gpu | Remove a projected world decal by id `@since(22)` `@category(render)` |
+| 0x9911 | PluginBusPublish | `perlin_plugin_bus_publish` | [PluginBusPublishRequest](#pluginbuspublishrequest) | [PluginBusPublishResponse](#pluginbuspublishresponse) | client, server | - | Broadcast a namespaced message to subscribed plugins `@since(22)` `@category(core)` |
+| 0x9912 | PluginBusSubscribe | `perlin_plugin_bus_subscribe` | [PluginBusSubscribeRequest](#pluginbussubscriberequest) | - | client, server | - | Subscribe or unsubscribe from a namespaced mod-to-mod bus topic `@since(22)` `@category(core)` |
+| 0x9A00 | ActorBoneOverrideSet | `perlin_actor_bone_override_set` | [ActorBoneOverrideSetRequest](#actorboneoverridesetrequest) | - | client | Control | Override local bone transforms on a rendered actor `@since(23)` `@category(actors)` |
+| 0x9A01 | ActorBoneOverrideClear | `perlin_actor_bone_override_clear` | [ActorBoneOverrideClearRequest](#actorboneoverrideclearrequest) | - | client | Control | Clear bone transform overrides on an actor `@since(23)` `@category(actors)` |
+| 0x9A02 | ActorTintSet | `perlin_actor_tint_set` | [ActorTintSetRequest](#actortintsetrequest) | - | client | Control | Set RGBA multiply tint and emissive strength on an actor `@since(23)` `@category(actors)` |
+| 0x9A03 | ActorScaleSet | `perlin_actor_scale_set` | [ActorScaleSetRequest](#actorscalesetrequest) | - | client | Control | Set non-uniform visual scale on an actor `@since(23)` `@category(actors)` |
+| 0x9A04 | ServerCustomProjectileSpawn | `perlin_server_custom_projectile_spawn` | [ServerCustomProjectileSpawnRequest](#servercustomprojectilespawnrequest) | [ServerCustomProjectileSpawnResponse](#servercustomprojectilespawnresponse) | server | World | Spawn a server-authoritative custom physics projectile `@since(23)` `@category(world)` |
+| 0x9A05 | ServerCustomProjectileRemove | `perlin_server_custom_projectile_remove` | [ServerCustomProjectileRemoveRequest](#servercustomprojectileremoverequest) | - | server | World | Remove an active custom projectile by id `@since(23)` `@category(world)` |
+| 0x9A06 | ServerVolumeFill | `perlin_server_volume_fill` | [ServerVolumeFillRequest](#servervolumefillrequest) | [ServerVolumeFillResponse](#servervolumefillresponse) | server | World | Fill a block volume with a block id and return an undo handle `@since(23)` `@category(world)` |
+| 0x9A07 | ServerVolumeCopy | `perlin_server_volume_copy` | [ServerVolumeCopyRequest](#servervolumecopyrequest) | [ServerVolumeCopyResponse](#servervolumecopyresponse) | server | World | Copy a block volume into a reusable blueprint handle `@since(23)` `@category(world)` |
+| 0x9A08 | ServerVolumePaste | `perlin_server_volume_paste` | [ServerVolumePasteRequest](#servervolumepasterequest) | [ServerVolumePasteResponse](#servervolumepasteresponse) | server | World | Paste a blueprint handle at an origin and return an undo handle `@since(23)` `@category(world)` |
+| 0x9A09 | ServerVolumeUndo | `perlin_server_volume_undo` | [ServerVolumeUndoRequest](#servervolumeundorequest) | [ServerVolumeUndoResponse](#servervolumeundoresponse) | server | World | Undo a previous volume fill or paste operation `@since(23)` `@category(world)` |
+| 0x9A0A | ClientAtmosphereSet | `perlin_client_atmosphere_set` | [ClientAtmosphereSetRequest](#clientatmospheresetrequest) | - | client | Gpu | Override client sky, fog, sun, star, and cloud rendering `@since(23)` `@category(render)` |
+| 0x9A0B | ClientAtmosphereClear | `perlin_client_atmosphere_clear` | - | - | client | Gpu | Clear client atmosphere overrides `@since(23)` `@category(render)` |
+| 0x9A0C | AudioEmitterSet | `perlin_audio_emitter_set` | [AudioEmitterSetRequest](#audioemittersetrequest) | - | client | Control | Create or update a persistent 3D spatial audio emitter `@since(23)` `@category(audio)` |
+| 0x9A0D | AudioEmitterRemove | `perlin_audio_emitter_remove` | [AudioEmitterRemoveRequest](#audioemitterremoverequest) | - | client | Control | Remove a persistent 3D spatial audio emitter `@since(23)` `@category(audio)` |
+| 0x9A0E | ClientWaypointSet | `perlin_client_waypoint_set` | [ClientWaypointSetRequest](#clientwaypointsetrequest) | - | client | Control | Create or update an in-world HUD waypoint marker `@since(23)` `@category(ui)` |
+| 0x9A0F | ClientWaypointRemove | `perlin_client_waypoint_remove` | [ClientWaypointRemoveRequest](#clientwaypointremoverequest) | - | client | Control | Remove an in-world HUD waypoint marker `@since(23)` `@category(ui)` |
+| 0x9A10 | ClientWaypointClear | `perlin_client_waypoint_clear` | - | - | client | Control | Clear all plugin-owned HUD waypoint markers `@since(23)` `@category(ui)` |
 
 ## Events
 
@@ -605,6 +641,8 @@ Generated from `api/*.papi` by `codegen/generate.py`. Edit the schema, not this 
 | 116 | AsyncTask | [AsyncWork](#asyncwork) | client | Deferred guest work on the plugin worker, serialized with other callbacks. Same host restrictions as asynchronous Frame. `@since(10)` `@category(mods)` |
 | 117 | ItemUse | [EventItemUse](#eventitemuse) | server | Validated item use in air or on a block before the default behavior `@since(10)` `@category(content)` `@cancellable` |
 | 118 | ContentActors | [EventContentActors](#eventcontentactors) | server | Snapshots of living mod actors every four ticks, dispatched in batches of at most 128. Use actor traits and navigation to implement behavior `@since(10)` `@category(entity)` |
+| 119 | PluginBusMessage | [EventPluginBusMessage](#eventpluginbusmessage) | client, server | `@since(22)` `@category(core)` |
+| 120 | ProjectileHit | [EventProjectileHit](#eventprojectilehit) | server | `@since(23)` `@category(world)` |
 
 ## Enums
 
@@ -6708,6 +6746,579 @@ A render-only entity in the current client session, not a server entity. Update 
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | data | `bytes` |  |  |
+
+### PostEffectPass
+
+Custom post-processing shader pass in the client render pipeline
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `string` |  |  |
+| shader | `string` |  |  |
+| enabled | `bool` |  |  |
+| order | `i32` |  |  |
+| intensity | `f32` |  |  |
+| params | list&lt;`f32`&gt; |  |  |
+
+### DynamicLight
+
+Plugin-owned dynamic colored point light
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| r | `f32` |  |  |
+| g | `f32` |  |  |
+| b | `f32` |  |  |
+| radius | `f32` |  |  |
+| intensity | `f32` |  |  |
+| flicker | `f32` |  |  |
+
+### RaycastHit
+
+Result of an arbitrary world raycast
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| hit | `bool` |  |  |
+| kind | [AimKind](#aimkind) |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| blockX | `i32` |  |  |
+| blockY | `i32` |  |  |
+| blockZ | `i32` |  |  |
+| face | [Face](#face) |  |  |
+| entity | `u64` |  |  |
+| distance | `f32` |  |  |
+| blockName | `string` |  |  |
+
+### BiomeSample
+
+Biome properties sampled at a world position
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| name | `string` |  |  |
+| temperature | `f32` |  |  |
+| rainfall | `f32` |  |  |
+| waterColor | `u32` |  |  |
+| fogColor | `u32` |  |  |
+| skyColor | `u32` |  |  |
+
+### RegionLightSample
+
+Block and sky light levels sampled at a world position
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| blockLight | `u8` |  |  |
+| skyLight | `u8` |  |  |
+
+### CameraKeyframe
+
+Single keyframe in a cinematic camera path
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| timeMs | `u64` |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| yaw | `f32` |  |  |
+| pitch | `f32` |  |  |
+| roll | `f32` |  |  |
+| fov | `f32` |  |  |
+| easing | `string` |  |  |
+
+### AudioDspPreset
+
+Real-time DSP effect parameters for an audio bus
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| lowpassHz | `f32` |  |  |
+| highpassHz | `f32` |  |  |
+| reverbWet | `f32` |  |  |
+| reverbDecay | `f32` |  |  |
+| echoDelayMs | `f32` |  |  |
+| echoFeedback | `f32` |  |  |
+| pitchShift | `f32` |  |  |
+
+### ParticleBurst
+
+Colored and scaled particle burst descriptor
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| particle | `string` |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| vx | `f32` |  |  |
+| vy | `f32` |  |  |
+| vz | `f32` |  |  |
+| spread | `f32` |  |  |
+| count | `u32` |  |  |
+| scale | `f32` |  |  |
+| r | `f32` |  |  |
+| g | `f32` |  |  |
+| b | `f32` |  |  |
+| a | `f32` |  |  |
+| lifetimeMs | `u32` |  |  |
+
+### WorldDecal
+
+Projected decal anchored to a block surface
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+| texture | `string` |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| face | [Face](#face) |  |  |
+| size | `f32` |  |  |
+| rotation | `f32` |  |  |
+| alpha | `f32` |  |  |
+| lifetimeMs | `u32` |  |  |
+
+### EventPluginBusMessage
+
+Namespaced message delivered over the mod-to-mod bus
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| sender | `string` |  |  |
+| topic | `string` |  |  |
+| payload | `bytes` |  |  |
+
+### PostEffectSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| pass | [PostEffectPass](#posteffectpass) |  |  |
+
+### PostEffectSetResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| ok | `bool` |  |  |
+
+### PostEffectRemoveRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `string` |  |  |
+
+### PostEffectListResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| passes | list&lt;[PostEffectPass](#posteffectpass)&gt; |  |  |
+
+### DynamicLightSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| light | [DynamicLight](#dynamiclight) |  |  |
+
+### DynamicLightRemoveRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+
+### ClientRaycastRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| dx | `f64` |  |  |
+| dy | `f64` |  |  |
+| dz | `f64` |  |  |
+| maxDistance | `f32` |  |  |
+| includeEntities | `bool` |  |  |
+| includeFluids | `bool` |  |  |
+
+### ClientRaycastResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| result | [RaycastHit](#raycasthit) |  |  |
+
+### ClientBiomeGetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| x | `i32` |  |  |
+| y | `i32` |  |  |
+| z | `i32` |  |  |
+
+### ClientBiomeGetResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| biome | [BiomeSample](#biomesample) |  |  |
+
+### ClientLightSampleRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| x | `i32` |  |  |
+| y | `i32` |  |  |
+| z | `i32` |  |  |
+
+### ClientLightSampleResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| light | [RegionLightSample](#regionlightsample) |  |  |
+
+### CameraPathPlayRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| keyframes | list&lt;[CameraKeyframe](#camerakeyframe)&gt; |  |  |
+| loop | `bool` |  |  |
+| relative | `bool` |  |  |
+
+### CameraPathPlayResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| handle | `u64` |  |  |
+
+### CameraPathStopRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| handle | `u64` |  |  |
+
+### CameraShakeRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| intensity | `f32` |  |  |
+| durationMs | `u32` |  |  |
+| frequency | `f32` |  |  |
+
+### AudioDspSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| category | [AudioCategory](#audiocategory) |  |  |
+| preset | [AudioDspPreset](#audiodsppreset) |  |  |
+
+### AudioDspClearRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| category | [AudioCategory](#audiocategory) |  |  |
+
+### ParticleBurstSpawnRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| burst | [ParticleBurst](#particleburst) |  |  |
+
+### WorldDecalSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| decal | [WorldDecal](#worlddecal) |  |  |
+
+### WorldDecalRemoveRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+
+### PluginBusPublishRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| topic | `string` |  |  |
+| payload | `bytes` |  |  |
+
+### PluginBusPublishResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| delivered | `u32` |  |  |
+
+### PluginBusSubscribeRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| topic | `string` |  |  |
+| enabled | `bool` |  |  |
+
+### BoneTransform
+
+Local transform override for an actor bone
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| bone | `string` |  |  |
+| tx | `f32` |  |  |
+| ty | `f32` |  |  |
+| tz | `f32` |  |  |
+| rx | `f32` |  |  |
+| ry | `f32` |  |  |
+| rz | `f32` |  |  |
+| sx | `f32` |  |  |
+| sy | `f32` |  |  |
+| sz | `f32` |  |  |
+
+### CustomProjectile
+
+Server-authoritative custom physics projectile
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| vx | `f64` |  |  |
+| vy | `f64` |  |  |
+| vz | `f64` |  |  |
+| gravity | `f32` |  |  |
+| radius | `f32` |  |  |
+| bounces | `i32` |  |  |
+| owner | `u64` |  |  |
+| tag | `string` |  |  |
+| trailParticle | `string` |  |  |
+| lifetimeMs | `u32` |  |  |
+
+### EventProjectileHit
+
+Raised when a custom server projectile hits a block or entity
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+| tag | `string` |  |  |
+| kind | [AimKind](#aimkind) |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| entity | `u64` |  |  |
+| blockX | `i32` |  |  |
+| blockY | `i32` |  |  |
+| blockZ | `i32` |  |  |
+| face | [Face](#face) |  |  |
+
+### BlockVolume
+
+Axis-aligned block volume in a server dimension
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| x1 | `i32` |  |  |
+| y1 | `i32` |  |  |
+| z1 | `i32` |  |  |
+| x2 | `i32` |  |  |
+| y2 | `i32` |  |  |
+| z2 | `i32` |  |  |
+| dimension | [Dimension](#dimension) |  |  |
+
+### AtmosphereOverride
+
+Client sky, fog, sun, star, and cloud overrides
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| enabled | `bool` |  |  |
+| skyTopColor | `u32` |  |  |
+| skyHorizonColor | `u32` |  |  |
+| fogColor | `u32` |  |  |
+| fogStart | `f32` |  |  |
+| fogEnd | `f32` |  |  |
+| sunColor | `u32` |  |  |
+| sunSize | `f32` |  |  |
+| starBrightness | `f32` |  |  |
+| cloudHeight | `f32` |  |  |
+
+### SpatialEmitter
+
+Persistent 3D audio emitter attached to a position or entity
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+| sound | `string` |  |  |
+| category | [AudioCategory](#audiocategory) |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| entity | `u64` |  |  |
+| volume | `f32` |  |  |
+| pitch | `f32` |  |  |
+| range | `f32` |  |  |
+| loop | `bool` |  |  |
+
+### WorldWaypoint
+
+Client-side in-world HUD waypoint marker
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `string` |  |  |
+| label | `string` |  |  |
+| x | `f64` |  |  |
+| y | `f64` |  |  |
+| z | `f64` |  |  |
+| color | `u32` |  |  |
+| icon | `string` |  |  |
+| maxDistance | `f32` |  |  |
+| showDistance | `bool` |  |  |
+
+### ActorBoneOverrideSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| actor | `u64` |  |  |
+| bones | list&lt;[BoneTransform](#bonetransform)&gt; |  |  |
+
+### ActorBoneOverrideClearRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| actor | `u64` |  |  |
+
+### ActorTintSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| actor | `u64` |  |  |
+| r | `f32` |  |  |
+| g | `f32` |  |  |
+| b | `f32` |  |  |
+| a | `f32` |  |  |
+| emissive | `f32` |  |  |
+
+### ActorScaleSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| actor | `u64` |  |  |
+| sx | `f32` |  |  |
+| sy | `f32` |  |  |
+| sz | `f32` |  |  |
+
+### ServerCustomProjectileSpawnRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| projectile | [CustomProjectile](#customprojectile) |  |  |
+
+### ServerCustomProjectileSpawnResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+
+### ServerCustomProjectileRemoveRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+
+### ServerVolumeFillRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| volume | [BlockVolume](#blockvolume) |  |  |
+| blockName | `string` |  |  |
+| replaceOnly | `string` |  |  |
+
+### ServerVolumeFillResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| changed | `u32` |  |  |
+| undoHandle | `u64` |  |  |
+
+### ServerVolumeCopyRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| volume | [BlockVolume](#blockvolume) |  |  |
+
+### ServerVolumeCopyResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| blueprint | `u64` |  |  |
+| blocks | `u32` |  |  |
+
+### ServerVolumePasteRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| blueprint | `u64` |  |  |
+| dimension | [Dimension](#dimension) |  |  |
+| x | `i32` |  |  |
+| y | `i32` |  |  |
+| z | `i32` |  |  |
+| rotation | `i32` |  |  |
+| skipAir | `bool` |  |  |
+
+### ServerVolumePasteResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| changed | `u32` |  |  |
+| undoHandle | `u64` |  |  |
+
+### ServerVolumeUndoRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| undoHandle | `u64` |  |  |
+
+### ServerVolumeUndoResponse
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| restored | `u32` |  |  |
+
+### ClientAtmosphereSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| atmosphere | [AtmosphereOverride](#atmosphereoverride) |  |  |
+
+### AudioEmitterSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| emitter | [SpatialEmitter](#spatialemitter) |  |  |
+
+### AudioEmitterRemoveRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `u64` |  |  |
+
+### ClientWaypointSetRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| waypoint | [WorldWaypoint](#worldwaypoint) |  |  |
+
+### ClientWaypointRemoveRequest
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| id | `string` |  |  |
 
 ### TimerSpec
 

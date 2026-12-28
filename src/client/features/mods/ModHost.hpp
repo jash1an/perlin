@@ -226,6 +226,9 @@ namespace perlin {
         void SetupModRev2();
         void PumpModRev2();
         void DropModRev2(const std::string& plugin);
+        void SetupModRev22();
+        void DropModRev22(const std::string& plugin);
+        void PumpModRev22(float dt);
         void RebuildBlockRemap();
         bool DetachCamera(float dt, glm::vec3 eye, PerspectiveMode& mode, bool& showSelf);
         bool DetachTakesLook();
@@ -466,6 +469,100 @@ namespace perlin {
         const GameSession* commandSession = nullptr;
         bool commandsPublished = false;
         uint32_t modCommandsVersion = 0;
+        struct Rev22State {
+            struct OwnedPostEffect {
+                std::string owner;
+                abi::PostEffectPass pass;
+            };
+            struct OwnedDynamicLight {
+                std::string owner;
+                abi::DynamicLight light;
+            };
+            struct OwnedCameraPath {
+                std::string owner;
+                std::vector<abi::CameraKeyframe> keyframes;
+                bool loop = false;
+                bool relative = false;
+                float elapsedMs = 0.0f;
+            };
+            struct CameraShakeState {
+                std::string owner;
+                float intensity = 0.0f;
+                float durationMs = 0.0f;
+                float elapsedMs = 0.0f;
+                float frequency = 0.0f;
+            };
+            struct OwnedAudioDsp {
+                std::string owner;
+                abi::AudioDspPreset preset;
+            };
+            struct OwnedDecal {
+                std::string owner;
+                abi::WorldDecal decal;
+            };
+            struct OwnedActorBones {
+                std::string owner;
+                std::vector<abi::BoneTransform> bones;
+            };
+            struct OwnedActorTint {
+                std::string owner;
+                float r = 1, g = 1, b = 1, a = 1, emissive = 0;
+            };
+            struct OwnedActorScale {
+                std::string owner;
+                float sx = 1, sy = 1, sz = 1;
+            };
+            struct OwnedProjectile {
+                std::string owner;
+                uint64_t id = 0;
+                abi::CustomProjectile data;
+                uint32_t ageMs = 0;
+            };
+            struct VolumeBlueprint {
+                std::string owner;
+                int32_t sx = 0, sy = 0, sz = 0;
+                std::vector<std::string> blocks;
+            };
+            struct VolumeUndoEntry {
+                std::string owner;
+                abi::Dimension dimension = abi::Dimension::Overworld;
+                int32_t x1 = 0, y1 = 0, z1 = 0;
+                int32_t sx = 0, sy = 0, sz = 0;
+                std::vector<std::string> previous;
+            };
+            struct OwnedAtmosphere {
+                std::string owner;
+                abi::AtmosphereOverride value;
+            };
+            struct OwnedEmitter {
+                std::string owner;
+                abi::SpatialEmitter emitter;
+            };
+            struct OwnedWaypoint {
+                std::string owner;
+                abi::WorldWaypoint waypoint;
+            };
+
+            std::mutex mutex;
+            uint64_t nextHandle = 1;
+            std::map<std::string, OwnedPostEffect> postEffects;
+            std::unordered_map<uint64_t, OwnedDynamicLight> dynamicLights;
+            std::unordered_map<uint64_t, OwnedCameraPath> cameraPaths;
+            std::optional<CameraShakeState> cameraShake;
+            std::map<abi::AudioCategory, OwnedAudioDsp> audioDsp;
+            std::vector<std::pair<std::string, abi::ParticleBurst>> particleBursts;
+            std::unordered_map<uint64_t, OwnedDecal> decals;
+            std::map<std::string, std::set<std::string>> busSubscriptions;
+            std::unordered_map<uint64_t, OwnedActorBones> actorBones;
+            std::unordered_map<uint64_t, OwnedActorTint> actorTints;
+            std::unordered_map<uint64_t, OwnedActorScale> actorScales;
+            std::unordered_map<uint64_t, OwnedProjectile> projectiles;
+            std::unordered_map<uint64_t, VolumeBlueprint> blueprints;
+            std::unordered_map<uint64_t, VolumeUndoEntry> undoEntries;
+            std::optional<OwnedAtmosphere> atmosphere;
+            std::unordered_map<uint64_t, OwnedEmitter> emitters;
+            std::map<std::string, OwnedWaypoint> waypoints;
+        } rev22;
         mods::OpScope scope{deps.manager};
 
     private:

@@ -76,6 +76,7 @@ namespace perlin {
         SetupModExtra();
         SetupModExtensions();
         SetupModRev2();
+        SetupModRev22();
         SetupModInteractionApi();
     }
 

@@ -677,6 +677,7 @@ namespace perlin {
         }
         DropModExtra(plugin);
         DropModRev2(plugin);
+        DropModRev22(plugin);
         if (hudChanged)
             ui::BumpHudFilter();
         if (packsChanged)

@@ -17,6 +17,7 @@ namespace perlin::mods::support {
         {abi::Permission::Native, "native"},       {abi::Permission::Microphone, "microphone"},
         {abi::Permission::Clipboard, "clipboard"}, {abi::Permission::Window, "window"},
         {abi::Permission::Sockets, "sockets"},     {abi::Permission::Gpu, "gpu"},
+        {abi::Permission::World, "world"},
     };
 
     int64_t UnixMs();

@@ -11,8 +11,8 @@ function(perlin_check_api_contract sdk)
     file(READ "${spec_path}" spec)
     set(missing "")
     string(REGEX MATCH "kApiRevision[ \t]*=[ \t]*([0-9]+)" revision "${types}")
-    if(NOT revision OR CMAKE_MATCH_1 LESS 21)
-        list(APPEND missing "API revision >= 21")
+    if(NOT revision OR CMAKE_MATCH_1 LESS 23)
+        list(APPEND missing "API revision >= 23")
     endif()
     foreach(type IN ITEMS
         ClientSessionInfo
@@ -54,7 +54,24 @@ function(perlin_check_api_contract sdk)
         ItemPhysicsData
         HurtColorData
         HudTransform
-        HotbarSelectionData)
+        HotbarSelectionData
+        PostEffectPass
+        DynamicLight
+        RaycastHit
+        BiomeSample
+        RegionLightSample
+        CameraKeyframe
+        AudioDspPreset
+        ParticleBurst
+        WorldDecal
+        EventPluginBusMessage
+        BoneTransform
+        CustomProjectile
+        EventProjectileHit
+        BlockVolume
+        AtmosphereOverride
+        SpatialEmitter
+        WorldWaypoint)
         string(REGEX MATCH "struct[ \t]+${type}[ \t]*[{]" declared "${types}")
         if(NOT declared)
             list(APPEND missing "${type}")
@@ -209,7 +226,43 @@ function(perlin_check_api_contract sdk)
         "ItemPhysicsOverride=0x10B6"
         "HurtColorOverride=0x10B7"
         "HudElementTransform=0x10B8"
-        "HotbarSelectionOverride=0x10B9")
+        "HotbarSelectionOverride=0x10B9"
+        "PostEffectSet=0x9900"
+        "PostEffectRemove=0x9901"
+        "PostEffectList=0x9902"
+        "DynamicLightSet=0x9903"
+        "DynamicLightRemove=0x9904"
+        "DynamicLightClear=0x9905"
+        "ClientRaycast=0x9906"
+        "ClientBiomeGet=0x9907"
+        "ClientLightSample=0x9908"
+        "CameraPathPlay=0x9909"
+        "CameraPathStop=0x990A"
+        "CameraShake=0x990B"
+        "AudioDspSet=0x990C"
+        "AudioDspClear=0x990D"
+        "ParticleBurstSpawn=0x990E"
+        "WorldDecalSet=0x990F"
+        "WorldDecalRemove=0x9910"
+        "PluginBusPublish=0x9911"
+        "PluginBusSubscribe=0x9912"
+        "ActorBoneOverrideSet=0x9A00"
+        "ActorBoneOverrideClear=0x9A01"
+        "ActorTintSet=0x9A02"
+        "ActorScaleSet=0x9A03"
+        "ServerCustomProjectileSpawn=0x9A04"
+        "ServerCustomProjectileRemove=0x9A05"
+        "ServerVolumeFill=0x9A06"
+        "ServerVolumeCopy=0x9A07"
+        "ServerVolumePaste=0x9A08"
+        "ServerVolumeUndo=0x9A09"
+        "ClientAtmosphereSet=0x9A0A"
+        "ClientAtmosphereClear=0x9A0B"
+        "AudioEmitterSet=0x9A0C"
+        "AudioEmitterRemove=0x9A0D"
+        "ClientWaypointSet=0x9A0E"
+        "ClientWaypointRemove=0x9A0F"
+        "ClientWaypointClear=0x9A10")
         string(REPLACE "=" ";" fields "${entry}")
         list(GET fields 0 name)
         list(GET fields 1 id)
@@ -223,6 +276,16 @@ function(perlin_check_api_contract sdk)
     string(FIND "${spec}" "struct EventSpec<Event::ScreenReplaceFrame>" typed_event)
     if(NOT screen_event OR typed_event EQUAL -1)
         list(APPEND missing "Event::ScreenReplaceFrame (80)")
+    endif()
+    string(REGEX MATCH "PluginBusMessage[ \t]*=[ \t]*119[ \t]*," bus_event "${spec}")
+    string(FIND "${spec}" "struct EventSpec<Event::PluginBusMessage>" typed_bus_event)
+    if(NOT bus_event OR typed_bus_event EQUAL -1)
+        list(APPEND missing "Event::PluginBusMessage (119)")
+    endif()
+    string(REGEX MATCH "ProjectileHit[ \t]*=[ \t]*120[ \t]*," proj_event "${spec}")
+    string(FIND "${spec}" "struct EventSpec<Event::ProjectileHit>" typed_proj_event)
+    if(NOT proj_event OR typed_proj_event EQUAL -1)
+        list(APPEND missing "Event::ProjectileHit (120)")
     endif()
     if(missing)
         list(JOIN missing ", " details)

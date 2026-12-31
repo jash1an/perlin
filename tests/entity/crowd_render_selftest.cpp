@@ -109,7 +109,7 @@ TEST(CrowdRender, NametagLayout) {
     EXPECT_FALSE(label.Matches({1, 3, false, true, false}, "Player", ""));
     EXPECT_FALSE(label.Matches({1, 2, false, true, true}, "Player", ""));
     EXPECT_EQ(NametagLayout::TextOpacity(false, false, false), 1.0f);
-    EXPECT_EQ(NametagLayout::TextOpacity(false, false, true), 32.0f / 255.0f);
+    EXPECT_EQ(NametagLayout::TextOpacity(false, false, true), 180.0f / 255.0f);
     EXPECT_EQ(NametagLayout::TextOpacity(true, true, false), 32.0f / 255.0f);
     EXPECT_EQ(NametagLayout::TextOpacity(true, false, false), 127.0f / 255.0f);
 }

@@ -7,6 +7,12 @@
 #ifdef PERLIN_UWP
 #include "client/platform/sdl/UwpInputPolicy.hpp"
 #endif
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#include <cstdlib>
+#include <jni.h>
+#include <string>
+#endif
 #include "client/systems/renderer/gpu/context/RenderContextRhi.hpp"
 #include "client/systems/renderer/gpu/device/GpuCore.hpp"
 #include "client/systems/renderer/gpu/device/SafeMode.hpp"
@@ -189,6 +195,35 @@ void AppPlatform_SDL::SyncDesktopFullscreen() {
 }
 #endif
 
+#ifdef __ANDROID__
+namespace {
+    // The real refresh rate, and after a bar what the log should say about it.
+    std::string ScreenRateReport() {
+        auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+        if (!env || env->PushLocalFrame(8) < 0) {
+            if (env)
+                env->ExceptionClear();
+            return {};
+        }
+        std::string report;
+        auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+        jclass type = activity ? env->GetObjectClass(activity) : nullptr;
+        jmethodID method = type ? env->GetMethodID(type, "screenRate", "()Ljava/lang/String;") : nullptr;
+        auto text = method ? static_cast<jstring>(env->CallObjectMethod(activity, method)) : nullptr;
+        if (text && !env->ExceptionCheck()) {
+            if (const char* chars = env->GetStringUTFChars(text, nullptr)) {
+                report = chars;
+                env->ReleaseStringUTFChars(text, chars);
+            }
+        }
+        if (env->ExceptionCheck())
+            env->ExceptionClear();
+        env->PopLocalFrame(nullptr);
+        return report;
+    }
+}
+#endif
+
 void AppPlatform_SDL::SyncDisplayRefresh() {
     const auto now = std::chrono::steady_clock::now();
     if (now - refreshChecked < std::chrono::seconds(2))
@@ -197,6 +232,21 @@ void AppPlatform_SDL::SyncDisplayRefresh() {
     const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
     const SDL_DisplayMode* mode = display ? SDL_GetCurrentDisplayMode(display) : nullptr;
     double hz = mode ? static_cast<double>(mode->refresh_rate) : 0.0;
+#ifdef __ANDROID__
+    // SDL only learns about a new rate when the size changes too.
+    if (const std::string report = ScreenRateReport(); !report.empty()) {
+        if (const double now = std::strtod(report.c_str(), nullptr); now > 0)
+            hz = now;
+        // Screens that adapt their rate change it all the time.
+        constexpr int kMostReports = 12;
+        if (const size_t text = report.find('|');
+            text != std::string::npos && report != screenReport && screenReports < kMostReports) {
+            ++screenReports;
+            screenReport = report;
+            perlin::Log("display", "{}", std::string_view(report).substr(text + 1));
+        }
+    }
+#endif
 #ifdef PERLIN_UWP
     if (mode && hz <= 0 && mode->refresh_rate_denominator > 0)
         hz = static_cast<double>(mode->refresh_rate_numerator) / mode->refresh_rate_denominator;

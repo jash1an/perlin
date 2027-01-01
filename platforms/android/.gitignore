@@ -4,5 +4,6 @@ app/build/
 app/.cxx/
 sdl/
 local.properties
-app/src/main/java/org/
+app/src/main/java/org/libsdl/app/*
+!app/src/main/java/org/libsdl/app/PerlinTextField.java
 app/src/main/assets/assets-manifest.json

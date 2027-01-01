@@ -204,6 +204,10 @@ private:
     std::atomic<double> refreshHz{0.0};
     std::chrono::steady_clock::time_point refreshChecked{};
     void SyncDisplayRefresh();
+#ifdef __ANDROID__
+    std::string screenReport; // the last one in the log
+    int screenReports = 0;
+#endif
     std::chrono::steady_clock::time_point metricsChecked{};
     void SyncWindowMetrics(bool force = false);
 #if defined(_WIN32) && !defined(PERLIN_UWP)

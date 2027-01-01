@@ -24,7 +24,6 @@ import android.os.Bundle;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
-import android.view.Display;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -35,6 +34,7 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.view.WindowManager;
 
+import org.libsdl.app.PerlinTextField;
 import org.libsdl.app.SDLActivity;
 
 import java.io.File;
@@ -47,6 +47,7 @@ public class PerlinActivity extends SDLActivity {
 
     private final ExportScreen exportScreen = new ExportScreen(this);
     private final MediaGallery gallery = new MediaGallery(this);
+    private final ScreenRate screenRate = new ScreenRate(this);
 
     // The native side calls these four by name, all with the same parameters.
     public boolean showExportProgress(String text, int permille) {
@@ -99,17 +100,18 @@ public class PerlinActivity extends SDLActivity {
         try { new File(data, ".nomedia").createNewFile(); }
         catch (java.io.IOException e) { Log.w("Perlin", "could not create media exclusion marker", e); }
         super.onCreate(savedInstanceState);
+        PerlinTextField.install(this);
         if (mSurface != null) {
             mSurface.setOnCapturedPointerListener((view, event) -> capturedMouse.forward(event));
             mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
                 @Override
                 public void surfaceCreated(SurfaceHolder holder) {
-                    requestGameFrameRate(holder.getSurface());
+                    screenRate.ask(holder.getSurface());
                 }
 
                 @Override
                 public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                    requestGameFrameRate(holder.getSurface());
+                    screenRate.ask(holder.getSurface());
                 }
 
                 @Override
@@ -119,63 +121,24 @@ public class PerlinActivity extends SDLActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        applyDisplayMode();
+        screenRate.prefer();
         installKeyboardResize();
         handleInstallStatus(getIntent());
     }
 
-    private Display.Mode preferredMode(Display display) {
-        Display.Mode current = display.getMode();
-        Display.Mode best = current;
-        for (Display.Mode mode : display.getSupportedModes()) {
-            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
-                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
-                    && mode.getRefreshRate() > best.getRefreshRate())
-                best = mode;
-        }
-        return best;
-    }
-
-    // Since Android 15 a game gets 60 Hz, whatever the display mode, until its surface asks for more.
-    private void requestGameFrameRate(Surface surface) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !surface.isValid())
-            return;
-        float rate = preferredMode(getWindowManager().getDefaultDisplay()).getRefreshRate();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                    Surface.CHANGE_FRAME_RATE_ALWAYS);
-        } else {
-            surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
-        }
-        Log.i("Perlin", "requested frame rate " + rate + " Hz");
-    }
-
-    // many 90/120 Hz panels keep an app at 60 Hz unless it asks for a faster mode at the same resolution
-    private void applyDisplayMode() {
-        Display display = getWindowManager().getDefaultDisplay();
-        Display.Mode current = display.getMode();
-        Display.Mode best = preferredMode(display);
-        WindowManager.LayoutParams params = getWindow().getAttributes();
-        if (params.preferredDisplayModeId == best.getModeId()
-                && params.preferredRefreshRate == best.getRefreshRate()) {
-            Log.i("Perlin", "display refresh: " + best.getRefreshRate() + " Hz (already preferred)");
-            return;
-        }
-        params.preferredDisplayModeId = best.getModeId();
-        params.preferredRefreshRate = best.getRefreshRate();
-        getWindow().setAttributes(params);
-        Log.i("Perlin", "requested display refresh " + best.getRefreshRate() +
-                " Hz instead of " + current.getRefreshRate() + " Hz");
+    // The native side calls this by name.
+    public String screenRate() {
+        return mSurface == null ? "" : screenRate.report(mSurface, mSurface.getHolder().getSurface());
     }
 
     @Override
     protected void onResume() {
         gameSignals.resume(this);
         super.onResume();
-        if (mSurface != null) requestGameFrameRate(mSurface.getHolder().getSurface());
+        if (mSurface != null) screenRate.ask(mSurface.getHolder().getSurface());
         // Some phones revert to their default display mode after leaving the
         // game for the device-code browser. Reapply the selected game mode.
-        applyDisplayMode();
+        screenRate.prefer();
     }
 
     private void installKeyboardResize() {
@@ -248,8 +211,8 @@ public class PerlinActivity extends SDLActivity {
             capturedMouse.releaseSideButtons();
         if (hasFocus) {
             if (mSurface != null)
-                requestGameFrameRate(mSurface.getHolder().getSurface());
-            applyDisplayMode();
+                screenRate.ask(mSurface.getHolder().getSurface());
+            screenRate.prefer();
             getWindow().getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

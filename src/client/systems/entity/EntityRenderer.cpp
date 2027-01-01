@@ -651,11 +651,17 @@ namespace perlin::entity {
         Tag t;
         t.runtimeId = e.runtimeId;
         t.text = java ? std::string(label) : ui::ExpandTextTokens(std::string(label));
+        // Scores show from near and not over somebody who carries a rider.
+        constexpr double scoreRange = 10.0;
         if (!java && !renamed && !e.scoreTag.empty() && (!style || style->nameTag == 0) &&
+            distanceSquared < scoreRange * scoreRange && !ridden.contains(e.uniqueId) &&
             t.text != e.scoreTag && !t.text.ends_with("\n" + e.scoreTag) &&
             !t.text.ends_with("\n§r" + e.scoreTag))
             t.text += "\n§r" + e.scoreTag;
-        const double labelHeight = java && look.labelAtSentHeight && e.boxSent ? e.boxHeight : hb.second;
+        // Servers float texts with an actor whose box they sent as nothing. The model it has does not count.
+        const bool noHeight = !java && e.boxSent && e.boxHeight == 0.0f;
+        const double labelHeight =
+            noHeight || (java && look.labelAtSentHeight && e.boxSent) ? e.boxHeight : hb.second;
         t.at = v.pos + glm::dvec3(0.0, labelHeight + 0.5, 0.0);
         t.sneaking = e.Has(flag::Sneaking);
         if (java && t.sneaking)

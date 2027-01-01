@@ -19,7 +19,9 @@ namespace perlin {
         bool SameAppearance(const entity::SkinData& a, const entity::SkinData& b) {
             return a.skinWidth == b.skinWidth && a.capeWidth == b.capeWidth && a.slim == b.slim &&
                    a.persona == b.persona && !a.face && !b.face && a.geometryName == b.geometryName &&
-                   a.geometryJson == b.geometryJson && a.skinRgba == b.skinRgba && a.capeRgba == b.capeRgba;
+                   a.geometryJson == b.geometryJson && a.enableAttachables == b.enableAttachables &&
+                   a.hideArmor == b.hideArmor && a.animations == b.animations && a.skinRgba == b.skinRgba &&
+                   a.capeRgba == b.capeRgba;
         }
 
         // Servers give the skin of the login back, which never had the model that this player sees.

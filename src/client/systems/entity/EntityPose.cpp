@@ -368,7 +368,7 @@ namespace perlin::entity {
         // The clips a server plays on a player use the names and variables of the packs.
         const ClientEntityDef* extras =
             e.isPlayer && look != PlayerLook::Java && !v.fp && !packPlayer ? assets.PlayerExtras() : nullptr;
-        const bool scripted = !builtinPlayer || extras || (!e.serverAnimations.empty() && !v.fp);
+        const bool scripted = !builtinPlayer || !v.fp;
         const ClientEntityDef& scripts = builtinPlayer && scripted ? *assets.Entity(e.type) : *def;
         std::optional<HostGuard> scriptGuard;
         if (builtinPlayer && scripted)
@@ -588,7 +588,9 @@ namespace perlin::entity {
         v.isolatedRightArm = v.fp && classicRig && e.mainHand.empty() && e.offHand.empty();
         const bool nativePlayer =
             builtinPlayer || (e.isPlayer && classicRig && look == PlayerLook::BedrockPosesOnly);
-        const bool nativeElytra = bedrockActor && e.armor[1] == "minecraft:elytra";
+        const bool skinAttachables = !e.isPlayer || !e.skin || e.skin->enableAttachables;
+        const bool armorVisible = skinAttachables && (!e.isPlayer || !e.skin || !e.skin->hideArmor);
+        const bool nativeElytra = bedrockActor && armorVisible && e.armor[1] == "minecraft:elytra";
         if (!nativeElytra)
             v.elytra = {};
         v.spearAttachment = {};
@@ -783,8 +785,8 @@ namespace perlin::entity {
 
         attachable::WornPose armorPose;
         const bool jointArmor = look == PlayerLook::Bedrock;
-        const bool bindArmor = itemRenderer && (e.isPlayer || jointArmor) && bindGeometry && !v.fp &&
-                               !e.spectator && std::ranges::any_of(e.armor, [](const auto& item) {
+        const bool bindArmor = itemRenderer && armorVisible && (e.isPlayer || jointArmor) && bindGeometry &&
+                               !v.fp && !e.spectator && std::ranges::any_of(e.armor, [](const auto& item) {
                                    return !item.empty();
                                });
         struct LayerSource {
@@ -954,7 +956,7 @@ namespace perlin::entity {
                 rules.emplace_back(part.pattern,
                                    part.visible ? part.visible->Eval(from.scope).Truthy() : true);
             const auto worn = [&](int slot) {
-                return !e.armor[slot].empty() && e.armor[slot] != "minecraft:air";
+                return armorVisible && !e.armor[slot].empty() && e.armor[slot] != "minecraft:air";
             };
             const bool maskSkin = voxelizedSkin && !v.fp && !e.spectator;
             const bool everyBone = rules.empty() && !maskSkin && !v.fp && !e.spectator;
@@ -1170,8 +1172,10 @@ namespace perlin::entity {
                 item.mainHandItem = e.mainHand;
                 item.offHandItem = e.offHand;
                 {
-                    const CrossbowState& crossbow = item.mainHand ? e.mainHandCrossbow : e.offHandCrossbow;
                     std::lock_guard lock(itemMutex);
+                    if (!skinAttachables && itemRenderer->HasBedrockAttachable(name))
+                        return;
+                    const CrossbowState& crossbow = item.mainHand ? e.mainHandCrossbow : e.offHandCrossbow;
                     if (!itemRenderer->PlayerAttachable(item, v.heldAnimation[left], frame, packPlayer,
                                                         bedrockActor, &crossbow))
                         return;
@@ -1209,7 +1213,7 @@ namespace perlin::entity {
                 if (!v.attachedItem[hand])
                     v.heldAnimation[hand].reset();
         }
-        if (itemRenderer && !layers.empty() && !v.fp && !e.spectator) {
+        if (itemRenderer && armorVisible && !layers.empty() && !v.fp && !e.spectator) {
             static const int kOrder[4] = {0, 1, 2, 3};
             for (int slot : kOrder) {
                 const std::string& item = e.armor[slot];

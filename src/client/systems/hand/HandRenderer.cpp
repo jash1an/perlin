@@ -1,6 +1,7 @@
 #include "client/systems/attachable/BedrockHandAnimation.hpp"
 #include "client/systems/hand/JumpTilt.hpp"
 #include "client/systems/actor/ProjectileMotion.hpp"
+#include "client/systems/actor/SpearTiming.hpp"
 #include "client/systems/attachable/AnimationStyle.hpp"
 #include "client/systems/attachable/Geometry.hpp"
 #include "client/systems/sprites/ItemData.hpp"
@@ -1154,6 +1155,11 @@ namespace perlin {
             return false;
         attachables.Configure(uiAssets.VanillaRoot());
         return attachables.HasOwnModel(hand.item.name);
+    }
+
+    bool HandRenderer::HasBedrockAttachable(const std::string& item) {
+        attachables.Configure(uiAssets.VanillaRoot());
+        return attachables.Has(item) || bedrock::FindSpear(item) != nullptr;
     }
 
     bool HandRenderer::WantsRig(bool bedrockAnimations, const HandSettings& settings, bool pack,

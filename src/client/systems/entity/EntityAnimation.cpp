@@ -398,32 +398,59 @@ namespace perlin::entity {
                                        bool ownRig, const std::function<void()>& poseBody) {
         const PlayerLook look = v.fp ? animations.firstPerson : animations.thirdPerson;
         const bool added = &def == assets.PlayerExtras();
-        if (nativePlayer) {
-            if (!added)
-                v.playing.clear();
-            if (look == PlayerLook::Bedrock && v.fp)
-                return false;
-            if (e.serverAnimations.empty() && !added) {
-                v.serverAnimations = {};
-                return false;
-            }
-        }
         const bool classic = look == PlayerLook::Java;
         const auto findAnimation = [&](const std::string& id) {
             // The Java clip is empty, as the Java pose bends the body. A rig of its own does not get that pose.
             const bool java = classic && !(ownRig && id == "animation.player.sneaking");
             return assets.animations.Find(id, java ? &assets.javaAnimationOverrides : nullptr);
         };
+        const uint64_t skinSerial = !classic && e.isPlayer && e.skin ? e.skin->serial : 0;
+        const auto findPlayable = [&](const std::string& id) {
+            return attachable::Playable{findAnimation(id), assets.animations.FindController(id)};
+        };
+        const auto isPlayable = [&](const std::string& id) {
+            const auto playable = findPlayable(id);
+            return playable.animation || playable.controller;
+        };
+        const bool hasSkinAnimations =
+            nativePlayer && !classic && e.skin &&
+            std::ranges::any_of(e.skin->animations, [&](const auto& entry) {
+                return def.animations.contains(entry.first) && isPlayable(entry.second);
+            });
+        if (nativePlayer) {
+            if (!added && !hasSkinAnimations)
+                v.playing.clear();
+            if (look == PlayerLook::Bedrock && v.fp)
+                return false;
+            if (e.serverAnimations.empty() && !hasSkinAnimations && !added) {
+                v.serverAnimations = {};
+                return false;
+            }
+        }
         const auto routeOf = [&](const std::string& shortName) -> attachable::Playable {
+            if (e.isPlayer && !classic && e.skin) {
+                if (const auto found = e.skin->animations.find(shortName);
+                    found != e.skin->animations.end()) {
+                    const auto requested = findPlayable(found->second);
+                    if (requested.animation || requested.controller)
+                        return requested;
+                }
+            }
             const auto found = def.animations.find(shortName);
             if (found == def.animations.end() || found->second == "animation.actor.billboard")
                 return {};
-            return {findAnimation(found->second), assets.animations.FindController(found->second)};
+            return findPlayable(found->second);
         };
-        if (v.routes.def != &def || v.routes.classic != classic || v.routes.ownRig != ownRig) {
-            if (v.routes.def != &def)
+        if (v.routes.def != &def || v.routes.classic != classic || v.routes.ownRig != ownRig ||
+            v.routes.skinSerial != skinSerial) {
+            if (v.routes.def != &def || v.routes.skinSerial != skinSerial)
                 v.playing.clear();
-            v.routes = {&def, classic, ownRig, v.routes.serial + 1};
+            v.routes = {.def = &def,
+                        .classic = classic,
+                        .ownRig = ownRig,
+                        .skinSerial = skinSerial,
+                        .serial = v.routes.serial + 1,
+                        .animate = {}};
             for (const auto& entry : def.animate) {
                 auto& route = v.routes.animate.emplace_back();
                 if (!entry.controller)
@@ -467,9 +494,14 @@ namespace perlin::entity {
         thread_local Pose parts;
         parts.clear();
         parts.skeleton = bindGeometry;
-        Pose& played = nativePlayer ? parts : pose;
+        const bool animateNativePlayer = hasSkinAnimations;
+        if (animateNativePlayer) {
+            pose.clear();
+            pose.skeleton = bindGeometry;
+        }
+        Pose& played = nativePlayer && !animateNativePlayer ? parts : pose;
         // A plugin can select the Bedrock base pose independently of the built-in mode.
-        if (!nativePlayer || added) {
+        if (!nativePlayer || added || animateNativePlayer) {
             v.playing.resize(def.animate.size());
             for (size_t i = 0; i < def.animate.size(); ++i) {
                 const auto& entry = def.animate[i];
@@ -484,9 +516,11 @@ namespace perlin::entity {
             poseBody();
         if (e.serverAnimations.empty()) {
             v.serverAnimations = {};
-            return false;
+            return animateNativePlayer;
         }
-        return v.serverAnimations.play(e.serverAnimations, {def.animations, findAnimation}, playback, pose);
+        const bool serverPosed =
+            v.serverAnimations.play(e.serverAnimations, {def.animations, findAnimation}, playback, pose);
+        return animateNativePlayer || serverPosed;
     }
 
 }

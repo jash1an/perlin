@@ -129,6 +129,8 @@ namespace perlin::ui {
     JsonScreens::JsonScreens() {
         BindAssetServices(services);
         services.factoryTemplate = [this](DeferredFactory& factory) {
+            if (factory.attempted)
+                return factory.compiled;
             BuildReport report;
             auto compiled = CompileFactory(library, factory, report);
             for (const auto& missing : report.missingControls)

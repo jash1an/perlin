@@ -454,6 +454,8 @@ namespace perlin::ui {
             return !hoveredWidget.empty() && path == hoveredWidget ? &widgetInput : nullptr;
         };
         services.factoryTemplate = [this](DeferredFactory& factory) {
+            if (factory.attempted)
+                return factory.compiled;
             BuildReport report;
             auto node = CompileFactory(library, factory, report);
             for (const auto& missing : report.missingControls)

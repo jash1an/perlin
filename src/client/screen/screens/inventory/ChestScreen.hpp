@@ -102,9 +102,15 @@ namespace perlin::ui {
             unsigned revision = 0;
             uint64_t generation = 0;
             SceneDoc doc;
-            bool operator==(const DrawnMenu& other) const {
-                return screen == other.screen && guiW == other.guiW && guiH == other.guiH &&
-                       revision == other.revision && generation == other.generation && view == other.view;
+            bool Matches(const InventoryView& next, const std::string& name, int width, int height,
+                         unsigned interaction, uint64_t content) {
+                if (screen != name || guiW != width || guiH != height || revision != interaction ||
+                    generation != content)
+                    return false;
+                // Tooltip state is drawn separately. Normalize just that field in the
+                // retained snapshot instead of copying all the items on every probe.
+                view.hovered = next.hovered;
+                return view == next;
             }
         };
         std::optional<DrawnMenu> drawnMenu;

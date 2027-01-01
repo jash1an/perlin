@@ -214,6 +214,8 @@ namespace perlin::ui {
         services.radioSelection = &radioSelection;
         services.scrollOffsets = &scrollOffsets;
         services.factoryTemplate = [this](DeferredFactory& factory) {
+            if (factory.attempted)
+                return factory.compiled;
             BuildReport report;
             auto compiled = CompileFactory(library, factory, report);
             if (compiled)
@@ -472,7 +474,7 @@ namespace perlin::ui {
             vars["$touch_supported"] = json::Value(true);
         }
         pendingKey = wanted;
-        // The largest shops take 40 ms on a fast computer.
+        // Resolve control templates and prepare images off the render thread.
         pendingTree = std::async(std::launch::async,
                                  [this, reference, vars = std::move(vars), vanilla = assets.VanillaRoot()] {
                                      constexpr auto patience = std::chrono::milliseconds(80);
@@ -602,9 +604,9 @@ namespace perlin::ui {
         if (!CanBuild(screen))
             return false;
         // The pointer mostly moves from one slot to the next. Then only the tooltip is another.
-        DrawnMenu menu{view, screen, guiW, guiH, InteractionRevision(), ContentGeneration(), {}};
-        menu.view.hovered = {};
-        const bool known = layout && drawnMenu && *drawnMenu == menu && !animations.Active() &&
+        const auto generation = ContentGeneration();
+        const bool known = layout && drawnMenu && !animations.Active() &&
+                           drawnMenu->Matches(view, screen, guiW, guiH, InteractionRevision(), generation) &&
                            !emitter.PointerMoved(pointer.x, pointer.y);
         const LNode* root = known ? layout : Evaluate(view, screen, guiW, guiH);
         if (!root)
@@ -617,24 +619,23 @@ namespace perlin::ui {
             doc = emitter.Emit(*root, static_cast<float>(guiW), static_cast<float>(guiH), EmitLayout::Chest);
             current = nullptr;
         }
-        const bool empty = std::ranges::all_of(view.chestItems, &HudItem::Empty);
-        // A fade-in can hide every slot on its first frame. Validate once controls settle.
-        if (!HasContainerControl(doc.scene.nodes) && !SceneHasId(doc, "radio:", true) &&
-            !SceneHasTarget(doc, SlotRef{SlotPart::Inventory, 0}) && !(empty && SceneHasId(doc, "close")) &&
-            !(animations.Active() && HasAnimatedControl(*root, view, empty))) {
-            animations.host.animating = false;
-            problem = "the UI files produced no controls";
-            if (PERLIN_ENV("PERLIN_UI_DUMP"))
-                file::Write(std::filesystem::path(paths::DataDir()) / "ui_generated" / (screen + ".txt"),
-                            DumpScene(doc));
-            drawnMenu.reset();
-            return false;
-        }
         if (!known) {
+            const bool empty = std::ranges::all_of(view.chestItems, &HudItem::Empty);
+            // A fade-in can hide every slot on its first frame. Validate once controls settle.
+            if (!HasContainerControl(doc.scene.nodes) && !SceneHasId(doc, "radio:", true) &&
+                !SceneHasTarget(doc, SlotRef{SlotPart::Inventory, 0}) &&
+                !(empty && SceneHasId(doc, "close")) &&
+                !(animations.Active() && HasAnimatedControl(*root, view, empty))) {
+                animations.host.animating = false;
+                problem = "the UI files produced no controls";
+                if (PERLIN_ENV("PERLIN_UI_DUMP"))
+                    file::Write(std::filesystem::path(paths::DataDir()) / "ui_generated" / (screen + ".txt"),
+                                DumpScene(doc));
+                drawnMenu.reset();
+                return false;
+            }
             // The layout can open another revision, for example by scrolling to its start.
-            menu.revision = InteractionRevision();
-            menu.doc = doc;
-            drawnMenu = std::move(menu);
+            drawnMenu.emplace(view, screen, guiW, guiH, InteractionRevision(), generation, doc);
         }
         SceneBuilder cursor(doc.scene.lists["cursor"]);
         AddInventoryCursor(cursor, view.cursor, pointer);

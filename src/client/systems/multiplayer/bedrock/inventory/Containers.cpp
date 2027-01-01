@@ -54,6 +54,7 @@ namespace perlin {
         packet.targetEntityId = game.Movement().runtimeId;
         packet.hasPosition = false;
         ownInventoryAskedAt = std::chrono::steady_clock::now();
+        ownInventoryUnwanted = false;
         Log("inventory", "open (Interact OpenInventory, runtime id {})", game.Movement().runtimeId);
         return game.Send(packet);
     }
@@ -73,6 +74,7 @@ namespace perlin {
 
     bool bedrock::InventoryState::Close() {
         ReturnCursor();
+        ownInventoryUnwanted = ownInventoryAskedAt.has_value();
         closeWanted = true;
         game.PumpInventory();
         return true;

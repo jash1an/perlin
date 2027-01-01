@@ -627,8 +627,11 @@ namespace perlin {
             const auto wt = p.windowType;
 
             const auto requested = std::exchange(items.ownInventoryAskedAt, std::nullopt);
+            const bool unwanted = std::exchange(items.ownInventoryUnwanted, false);
+            // A change of the world can hold back the window of a screen that it closed.
+            const auto patience = std::chrono::seconds(unwanted ? 30 : 3);
             const bool ownInventory = wt == WindowType::Inventory && requested &&
-                                      std::chrono::steady_clock::now() - *requested < std::chrono::seconds(3);
+                                      std::chrono::steady_clock::now() - *requested < patience;
 
             const bool actorInventory =
                 wt == WindowType::Inventory && static_cast<int>(p.windowId) != 0 && !ownInventory;
@@ -698,6 +701,8 @@ namespace perlin {
             }
             items.RecomputeOutput();
             items.FinishOffhandSwap(ownInventory);
+            if (ownInventory && unwanted)
+                items.Close();
         });
         // 26.70 virtual containers: a chest-like window with no block or entity behind it
         // (server menus such as shops). Its contents come with the open packet.
@@ -778,6 +783,16 @@ namespace perlin {
             }
             if (!game.Carried().window.open)
                 return;
+            const bool asked =
+                items.ownInventoryAskedAt &&
+                std::chrono::steady_clock::now() - *items.ownInventoryAskedAt < std::chrono::seconds(3);
+            if (p.server && asked && p.windowType == WindowType::Inventory &&
+                items.inventoryWindowType == WindowType::Inventory) {
+                // The server still had an inventory open and replaces it by the one that was asked for. The
+                // screen belongs to the new one and stays.
+                items.SendCloseNow();
+                return;
+            }
             if (p.server) {
                 // The native handler requests a screen close. The screen
                 // controller checks the container type, and deleting the

@@ -558,6 +558,54 @@ namespace perlin::test {
         EXPECT_EQ(rig.packetIds, std::vector<uint32_t>{proto::ContainerClosePacket::kId});
     }
 
+    TEST(ItemUsePackets, AnInventoryClosedBeforeTheAnswerDoesNotStayOpen) {
+        Rig rig(kBedrockProtocol);
+        auto& inventory = rig.session.Inventory();
+        proto::ContainerOpenPacket open;
+        open.windowId = static_cast<proto::WindowID>(5);
+        open.windowType = proto::WindowType::Inventory;
+        open.runtimeEntityId = -1;
+        ASSERT_TRUE(inventory.Open());
+        inventory.Close();
+        rig.packetIds.clear();
+        ASSERT_TRUE(rig.Inject(open));
+        EXPECT_EQ(rig.packetIds, std::vector<uint32_t>{proto::ContainerClosePacket::kId});
+        EXPECT_FALSE(rig.session.Carried().window.open);
+
+        ASSERT_TRUE(inventory.Open());
+        inventory.Close();
+        ASSERT_TRUE(inventory.Open()) << "opened once more before the answer";
+        rig.packetIds.clear();
+        ASSERT_TRUE(rig.Inject(open));
+        EXPECT_TRUE(rig.packetIds.empty());
+        EXPECT_TRUE(rig.session.Carried().window.open);
+        EXPECT_FALSE(rig.session.Carried().ContainerJustOpened());
+    }
+
+    TEST(ItemUsePackets, AnInventoryTheServerStillHadOpenDoesNotCloseTheNewOne) {
+        Rig rig(kBedrockProtocol);
+        auto& inventory = rig.session.Inventory();
+        proto::ContainerOpenPacket open;
+        open.windowId = static_cast<proto::WindowID>(5);
+        open.windowType = proto::WindowType::Inventory;
+        open.runtimeEntityId = -1;
+        ASSERT_TRUE(inventory.Open());
+        ASSERT_TRUE(rig.Inject(open));
+        ASSERT_TRUE(inventory.Open());
+        rig.packetIds.clear();
+        proto::ContainerClosePacket close{open.windowId, proto::WindowType::Inventory, true};
+        rig.Inject(close);
+        EXPECT_EQ(rig.packetIds, std::vector<uint32_t>{proto::ContainerClosePacket::kId})
+            << "the old window is answered";
+        EXPECT_FALSE(inventory.TakeServerClose()) << "the screen stays";
+        open.windowId = static_cast<proto::WindowID>(6);
+        rig.Inject(open);
+        EXPECT_TRUE(rig.session.Carried().window.open);
+        EXPECT_FALSE(inventory.TakeServerClose());
+        rig.Inject(proto::ContainerClosePacket{open.windowId, proto::WindowType::Inventory, true});
+        EXPECT_TRUE(inventory.TakeServerClose()) << "without a question the server closes the screen";
+    }
+
     TEST(ItemUsePackets, RequestsDoNotWaitForAnAnswer) {
         Rig rig(kBedrockProtocol);
         proto::ContainerOpenPacket open;

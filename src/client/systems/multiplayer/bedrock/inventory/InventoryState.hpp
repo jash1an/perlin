@@ -131,6 +131,9 @@ namespace perlin::bedrock {
         proto::WindowType inventoryWindowType = proto::WindowType::Inventory;
         proto::WindowType serverCloseWindowType = proto::WindowType::None;
         std::optional<std::chrono::steady_clock::time_point> ownInventoryAskedAt;
+        // Its screen closed before the server opened the window, which has to be closed then. The server
+        // would keep it open, and close every later inventory and chest because of it.
+        bool ownInventoryUnwanted = false;
         // The hotbar slot to swap with the offhand once the server has opened the inventory.
         std::optional<int> offhandSwapSlot;
         // The inventory was opened only for that swap, without a screen.

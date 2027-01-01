@@ -386,6 +386,15 @@ namespace perlin::server {
         if (!block || config.Beta())
             return false;
         const auto& all = bedrock::Blocks::Get();
+        if (all.NameIs(*block, "minecraft:shelf_mushroom")) {
+            if (State(*block, "growth") >= 1)
+                return false;
+            const auto next = With(*block, "growth", int32_t(1));
+            if (next == *block || next == BlockRegistry::kAir)
+                return false;
+            blocks.Write(at, next);
+            return true;
+        }
         const auto kind = table[*block].growth;
         if (kind != Growth::Sapling) {
             if (config.generator == "java")

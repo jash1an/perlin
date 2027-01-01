@@ -60,7 +60,7 @@ namespace perlin::server {
             block != BlockRegistry::kAir && BlockSolid(block) && !BlockLiquid(block) && !open);
         add(touch::HoldsUp, any({"ladder", "vine", "scaffolding", "web", "powder_snow", "sweet_berry"}));
         add(touch::Cushion, any({"hay_block", "honey_block"}));
-        add(touch::Bouncy, any({"slime"}));
+        add(touch::Bouncy, any({"slime", "shelf_mushroom"}));
         add(touch::Bed, any({"_bed"}) || name == "minecraft:bed");
         add(touch::BreaksFall, water || any({"powder_snow", "cobweb", ":web"}));
         add(touch::Spikes, any({"pointed_dripstone"}));

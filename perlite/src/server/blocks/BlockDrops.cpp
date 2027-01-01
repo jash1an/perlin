@@ -74,9 +74,17 @@ namespace perlin::server {
         native.explosionRadius = tool.explosionRadius;
         native.difficulty = config.difficulty;
         native.killedByPlayer = tool.by != nullptr;
+        std::string bedrockKey = "blocks/" + view.bedrock;
+        if (view.bedrock == "shelf_mushroom") {
+            int growth = 0;
+            for (const auto& [state, value] : view.states)
+                if (state == "growth" || state == "minecraft:growth")
+                    growth = perlin::StateNumber(value).value_or(0);
+            bedrockKey += growth >= 1 ? "_growth_1" : "_growth_0";
+        }
         const auto stacks = bedrockloot::LegacyOverride(key)
                                 ? std::nullopt
-                                : bedrockloot::Roll("blocks/" + view.bedrock, native, rng);
+                                : bedrockloot::Roll(bedrockKey, native, rng);
         if (stacks) {
             for (const ItemStack& stack : *stacks)
                 spill(stack);

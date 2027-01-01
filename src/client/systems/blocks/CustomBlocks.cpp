@@ -261,6 +261,18 @@ namespace perlin {
         int top = resolve({"up", "*"}, pTop);
         int side = resolve({"side", "north", "south", "east", "west", "*"}, pSide);
         int bottom = resolve({"down", "*"}, pBottom);
+        // A model of its own names its materials after the parts of the model, not after the faces.
+        if (top < 0 && side < 0 && bottom < 0 && !faceTex.empty()) {
+            auto pick = faceTex.find("small");
+            if (pick == faceTex.end())
+                pick = faceTex.begin();
+            std::string path;
+            const std::map<std::string, std::string> fallback{{"*", pick->second}};
+            if (const int tile = ResolveCustomFace(def, fallback, {"*"}, path, vanillaRpRoot); tile > 0) {
+                top = bottom = side = tile;
+                pTop = pBottom = pSide = path;
+            }
+        }
         if (top < 0 && side < 0 && bottom < 0) {
             if (const BlockAppearance* base = FindVanillaBaseFor(def.name)) {
                 BlockAppearance copy = *base;

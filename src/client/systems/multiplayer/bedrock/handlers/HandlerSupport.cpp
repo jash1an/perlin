@@ -452,6 +452,21 @@ namespace perlin::handlers {
         std::string patchError;
         const bool patchParsed = json::Value::Parse(s.skinResourcePack, patch, patchError);
         std::string patchGeometry;
+        if (patchParsed) {
+            if (const auto* attachables = patch.Find("enable_attachables");
+                attachables && attachables->IsBool())
+                out->enableAttachables = attachables->BoolOr();
+            if (const auto* armor = patch.Find("hide_armor"); armor && armor->IsBool())
+                out->hideArmor = armor->BoolOr();
+            if (const auto* animations = patch.Find("animations"); animations && animations->IsObject())
+                for (const auto& [name, animation] : animations->ObjectOrEmpty()) {
+                    if (out->animations.size() >= 128 || name.empty() || name.size() > 256 ||
+                        !animation.IsString() || animation.StringOrEmpty().empty() ||
+                        animation.StringOrEmpty().size() > 256)
+                        continue;
+                    out->animations.emplace(name, animation.StringOrEmpty());
+                }
+        }
         const auto* rig = patchParsed ? patch.Find("geometry") : nullptr;
         if (const auto* name = rig ? rig->Find("default") : nullptr)
             patchGeometry = name->StringOr("");

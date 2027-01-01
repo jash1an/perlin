@@ -205,6 +205,7 @@ namespace perlin {
         bool HasPackModel(const std::string& item) {
             return attachables.HasHeldModel(item);
         }
+        bool HasBedrockAttachable(const std::string& item);
         bool PlayerAttachable(attachable::ItemState& state,
                               std::shared_ptr<attachable::Attachables::Instance>& instance,
                               attachable::Frame& out, bool packPose = false, bool bedrockFrames = false,

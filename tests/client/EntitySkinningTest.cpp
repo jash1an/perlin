@@ -250,6 +250,80 @@ namespace perlin {
         expectSamePose();
     }
 
+    TEST_F(EntitySkinning, LegacySkinBasePoseAnimationOverridesTheNativePose) {
+        if (!renderer.Resources().animations.Find("animation.zombie.attack_bare_hand") ||
+            !renderer.Resources().animations.Find("animation.player.holding"))
+            GTEST_SKIP() << "vanilla player animations are unavailable";
+        const attachable::Geometry* geometry =
+            renderer.Resources().geometries.Find("geometry.humanoid.custom");
+        if (!geometry)
+            GTEST_SKIP() << "vanilla player geometry is unavailable";
+        const auto arm = std::ranges::find(geometry->bones, "leftarm", &attachable::Bone::name);
+        const auto rightArm = std::ranges::find(geometry->bones, "rightarm", &attachable::Bone::name);
+        if (arm == geometry->bones.end() || rightArm == geometry->bones.end())
+            GTEST_SKIP() << "vanilla player arm bones are unavailable";
+        const size_t armIndex = static_cast<size_t>(arm - geometry->bones.begin());
+        const size_t rightArmIndex = static_cast<size_t>(rightArm - geometry->bones.begin());
+
+        entity::Entity e = player();
+        draw({e});
+        ASSERT_FALSE(recorder.layers.empty());
+        const auto normal = recorder.layers.front().bones.at(armIndex);
+
+        auto skin = std::make_shared<entity::SkinData>(*e.skin);
+        skin->serial = entity::NextSkinSerial();
+        skin->animations.emplace("humanoid_base_pose", "animation.zombie.attack_bare_hand");
+        e.skin = std::move(skin);
+        draw({e});
+        ASSERT_FALSE(recorder.layers.empty());
+        const auto raised = recorder.layers.front().bones.at(armIndex);
+
+        float difference = 0.0f;
+        for (int column = 0; column < 4; ++column)
+            for (int row = 0; row < 4; ++row)
+                difference += std::abs(normal[column][row] - raised[column][row]);
+        EXPECT_GT(difference, 0.5f);
+
+        e.mainHand = "minecraft:stone";
+        draw({e});
+        ASSERT_FALSE(recorder.layers.empty());
+        const auto mainHandPose = recorder.layers.front().bones.at(rightArmIndex);
+        difference = 0.0f;
+        for (int column = 0; column < 4; ++column)
+            for (int row = 0; row < 4; ++row)
+                difference += std::abs(raised[column][row] - mainHandPose[column][row]);
+        EXPECT_GT(difference, 0.5f);
+
+        e.mainHand.clear();
+        e.offHand = "minecraft:stone";
+        draw({e});
+        ASSERT_FALSE(recorder.layers.empty());
+        const auto offHandPose = recorder.layers.front().bones.at(armIndex);
+        difference = 0.0f;
+        for (int column = 0; column < 4; ++column)
+            for (int row = 0; row < 4; ++row)
+                difference += std::abs(raised[column][row] - offHandPose[column][row]);
+        EXPECT_GT(difference, 0.5f);
+    }
+
+    TEST_F(EntitySkinning, ElytraHidesCapeEvenWhenSkinHidesArmor) {
+        entity::Entity e = player();
+        auto skin = std::make_shared<entity::SkinData>(*e.skin);
+        skin->serial = entity::NextSkinSerial();
+        skin->capeWidth = 64;
+        skin->capeHeight = 32;
+        skin->capeRgba.assign(64 * 32 * 4, 255);
+        skin->hideArmor = true;
+        e.skin = std::move(skin);
+
+        draw({e});
+        ASSERT_GT(recorder.layers.size(), 1u) << "the player cape is rendered without an elytra";
+
+        e.armor[1] = "minecraft:elytra";
+        draw({e});
+        EXPECT_EQ(recorder.layers.size(), 1u) << "the elytra suppresses the cape even while armor is hidden";
+    }
+
     TEST_F(EntitySkinning, ServerClipsMovePlayersInBothLooks) {
         // A name of the entity definition, a clip of the pack and one that nobody has.
         for (const auto& [name, moves] :
@@ -427,6 +501,25 @@ namespace perlin {
             draw({e});
             ASSERT_FALSE(recorder.layers.empty());
             EXPECT_EQ(bodyAndCosmetics(), all);
+
+            e.armor[1] = "minecraft:diamond_chestplate";
+            auto hiddenArmorSkin = std::make_shared<entity::SkinData>(*skin);
+            hiddenArmorSkin->serial = entity::NextSkinSerial();
+            hiddenArmorSkin->hideArmor = true;
+            e.skin = hiddenArmorSkin;
+            draw({e});
+            ASSERT_FALSE(recorder.layers.empty());
+            EXPECT_EQ(bodyAndCosmetics(), all);
+            EXPECT_EQ(recorder.layers.size(), 1u);
+
+            auto disabledAttachablesSkin = std::make_shared<entity::SkinData>(*skin);
+            disabledAttachablesSkin->serial = entity::NextSkinSerial();
+            disabledAttachablesSkin->enableAttachables = false;
+            e.skin = disabledAttachablesSkin;
+            draw({e});
+            ASSERT_FALSE(recorder.layers.empty());
+            EXPECT_EQ(bodyAndCosmetics(), all);
+            EXPECT_EQ(recorder.layers.size(), 1u);
         }
         renderer.SetItemRenderer(nullptr);
     }

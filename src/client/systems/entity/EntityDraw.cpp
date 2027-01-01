@@ -662,6 +662,7 @@ namespace perlin::entity {
                 renderer->UiSubmit(target, eyes);
             }
         }
+        const bool skinAttachables = !e.isPlayer || !e.skin || e.skin->enableAttachables;
         if (itemRenderer && !e.spectator && !fpModel && (!dollModel || dollClip)) {
             const bool leftMain = e.isSelf && in.ownLeftHanded;
             const HeldItemView items{e, leftMain};
@@ -670,6 +671,11 @@ namespace perlin::entity {
                                   const glm::mat4& arm, bool left) {
                 if (name.empty())
                     return;
+                if (!skinAttachables) {
+                    std::lock_guard lock(itemMutex);
+                    if (itemRenderer->HasBedrockAttachable(name))
+                        return;
+                }
                 static thread_local ui::HudItem item;
                 item.name = name;
                 item.headTexture = headTexture;

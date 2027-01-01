@@ -977,8 +977,18 @@ namespace perlin::entity {
         const auto equipped = [](const auto& item) {
             return !item.empty() && item != "minecraft:air";
         };
-        const bool hasEquipment = modelHidden && (equipped(e.mainHand) || equipped(e.offHand) ||
-                                                  std::ranges::any_of(e.armor, equipped));
+        const bool skinAttachables = !e.isPlayer || !e.skin || e.skin->enableAttachables;
+        const bool armorVisible = skinAttachables && (!e.isPlayer || !e.skin || !e.skin->hideArmor);
+        const auto heldVisible = [&](const std::string& item) {
+            if (!equipped(item))
+                return false;
+            if (skinAttachables || !itemRenderer)
+                return true;
+            std::lock_guard lock(itemMutex);
+            return !itemRenderer->HasBedrockAttachable(item);
+        };
+        const bool hasEquipment = modelHidden && ((heldVisible(e.mainHand) || heldVisible(e.offHand)) ||
+                                                  (armorVisible && std::ranges::any_of(e.armor, equipped)));
         // The layer renderer hides the body but still draws armor and held items.
         // A zero-scale hologram must never become visible through its equipment.
         const bool equipmentVisible = !e.isItem && !shadowOnlySelf &&

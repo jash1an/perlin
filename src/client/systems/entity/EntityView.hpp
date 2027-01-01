@@ -69,7 +69,7 @@ namespace perlin::entity {
         struct {
             const void* def = nullptr;
             bool classic = false, ownRig = false;
-            uint64_t serial = 0;
+            uint64_t skinSerial = 0, serial = 0;
             std::vector<attachable::Playable> animate;
         } routes;
         ServerAnimationPlayer serverAnimations;

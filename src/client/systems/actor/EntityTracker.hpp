@@ -115,8 +115,11 @@ namespace perlin::entity {
         bool slim = false;
         bool persona = false;
         bool legacyUpgraded = false;
+        bool enableAttachables = true;
+        bool hideArmor = false;
         std::string geometryJson;
         std::string geometryName;
+        std::map<std::string, std::string, std::less<>> animations;
         std::shared_ptr<const PersonaFace> face;
         std::shared_ptr<const std::vector<uint8_t>> capeFrames;
         bool providerCape = false;

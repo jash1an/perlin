@@ -337,6 +337,25 @@ namespace perlin::test::handler {
             EXPECT_EQ(converted->skinHeight, 32);
         }
 
+        TEST(PlayerDispatch, SkinPatchRendererSettings) {
+            using namespace perlin;
+            proto::Skin skin{};
+            skin.skinResourcePack =
+                R"({"enable_attachables":false,"hide_armor":true,"animations":{"humanoid_base_pose":"animation.zombie.attack_bare_hand"}})";
+
+            const auto converted = handlers::ConvertSkin(skin);
+            EXPECT_FALSE(converted->enableAttachables);
+            EXPECT_TRUE(converted->hideArmor);
+            ASSERT_EQ(converted->animations.size(), 1u);
+            EXPECT_EQ(converted->animations.at("humanoid_base_pose"), "animation.zombie.attack_bare_hand");
+
+            skin.skinResourcePack = "{}";
+            const auto defaults = handlers::ConvertSkin(skin);
+            EXPECT_TRUE(defaults->enableAttachables);
+            EXPECT_FALSE(defaults->hideArmor);
+            EXPECT_TRUE(defaults->animations.empty());
+        }
+
         TEST(PlayerDispatch, PlaceholdersAndArmSize) {
             using namespace perlin;
             proto::Skin remote{};

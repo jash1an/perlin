@@ -40,6 +40,7 @@ namespace perlin::worldview {
         const bool firstPerson = camera.mode == PerspectiveMode::FirstPerson && !f.cameraDetached;
         if (f.self)
             entities.push_back(*f.self);
+        modHost.ApplyModSkins(entities);
         modHost.ApplyModActors(entities);
         FilterEntitiesForReplay(entities);
         // The camera of a spectated actor is inside its head.
@@ -89,7 +90,6 @@ namespace perlin::worldview {
         auto& live = f.live;
         // Drawing is the last use of the snapshot in a frame.
         auto& entities = stage.loop.frameEntities;
-        modHost.ApplyModSkins(entities);
         rockets.clear();
         for (const entity::Entity& e : entities)
             if (e.type == "minecraft:fireworks_rocket")

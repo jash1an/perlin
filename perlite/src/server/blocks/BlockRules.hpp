@@ -51,6 +51,7 @@ namespace perlin::server {
             Clinging, // vines, lichen, cocoa
             Torch,
             Hanging, // ladders, wall signs and banners
+            Shelf,   // shelf mushrooms
             Button,
             Farmland,
             Carpet,

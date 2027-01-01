@@ -165,6 +165,8 @@ namespace perlin::server {
                 return Footing::Clinging;
             if (blocks.Text(id, "torch_facing_direction"))
                 return Footing::Torch;
+            if (n == "shelf_mushroom")
+                return Footing::Shelf;
             if (blocks.Int(id, "facing_direction")) {
                 if (n == "ladder" || n.ends_with("wall_sign") || n.ends_with("wall_banner"))
                     return Footing::Hanging;
@@ -237,9 +239,10 @@ namespace perlin::server {
         }
 
         uint8_t Emission(uint16_t id, std::string_view name) {
-            if (OneOf(name, {"lava", "flowing_lava", "glowstone", "sea_lantern", "beacon", "shroomlight",
-                             "conduit", "fire", "lit_pumpkin", "end_portal", "end_gateway",
-                             "lit_redstone_lamp", "lantern"}) || name.ends_with("_froglight"))
+            if (OneOf(name,
+                      {"lava", "flowing_lava", "glowstone", "sea_lantern", "beacon", "shroomlight", "conduit",
+                       "fire", "lit_pumpkin", "end_portal", "end_gateway", "lit_redstone_lamp", "lantern"}) ||
+                name.ends_with("_froglight"))
                 return 15;
             if (OneOf(name, {"torch", "underwater_torch", "end_rod", "cave_vines_head_with_berries",
                              "cave_vines_body_with_berries"}))
@@ -335,8 +338,9 @@ namespace perlin::server {
                             (n.ends_with("_stem") && !n.contains("pumpkin") && !n.contains("melon")));
             const bool wood = n.ends_with("_log") || n.ends_with("_wood");
             set(R::SupportsLeaves, wood);
-            set(R::MarksLeaves, !n.starts_with("stripped_") &&
-                (wood || OneOf(n, {"warped_stem", "crimson_stem", "warped_hyphae", "crimson_hyphae"})));
+            set(R::MarksLeaves,
+                !n.starts_with("stripped_") &&
+                    (wood || OneOf(n, {"warped_stem", "crimson_stem", "warped_hyphae", "crimson_hyphae"})));
             set(R::LightPasses, LetsLightThrough(n));
             set(R::Tnt, n == "tnt");
             set(R::Bedrock, n == "bedrock");
@@ -368,7 +372,8 @@ namespace perlin::server {
         if (r.holdsWater && n.ends_with("_stairs")) {
             const auto* upper = BlockRegistry::Instance().State(id, "upside_down_bit");
             const int facing = bedrock::Blocks::Get().Int(id, "weirdo_direction").value_or(0);
-            r.closedFaces = static_cast<uint8_t>(flowDepth::closedFaces(upper && StateNumber(*upper).value_or(0), facing));
+            r.closedFaces = static_cast<uint8_t>(
+                flowDepth::closedFaces(upper && StateNumber(*upper).value_or(0), facing));
         } else if (r.holdsWater && n.ends_with("_slab")) {
             const auto* half = bedrock::Blocks::Get().Text(id, "minecraft:vertical_half");
             r.closedFaces = static_cast<uint8_t>(flowDepth::closedFaces(half && *half == "top"));

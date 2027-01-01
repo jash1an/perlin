@@ -200,28 +200,36 @@ int main() {
         alice.Settle(2);
         CHECK(!openBit(surface + 1) && !openBit(surface + 2));
     }
-    // Ladder placement retains the clicked wall face and consumes one item.
-    if (const auto* ladder = BlockCatalog::Instance().ItemByName("minecraft:ladder")) {
+    // What hangs on a wall keeps the clicked face, costs one item and falls with the wall.
+    for (const char* hung : {"minecraft:ladder", "minecraft:shelf_mushroom"}) {
+        const auto* item = BlockCatalog::Instance().ItemByName(hung);
+        CHECK(item != nullptr);
+        if (!item)
+            continue;
         const int wx = static_cast<int>(std::floor(a->X())) + 5;
         const int wy = surface + 1;
         const int wz = static_cast<int>(std::floor(a->Z()));
         CHECK(Put(server, wx, wy, wz, "minecraft:stone"));
         a->Inventory().selected = 3;
         auto& stack = a->Inventory().main[3];
-        stack = a->Inventory().MakeStack(ladder->networkId, 5);
+        stack = a->Inventory().MakeStack(item->networkId, 5);
         constexpr int offsets[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        constexpr const char* names[4] = {"north", "south", "west", "east"};
         for (int face = 2; face <= 5; ++face) {
             const auto& offset = offsets[face - 2];
             const int x = wx + offset[0], z = wz + offset[1];
             CHECK(Put(server, x, wy, z, "minecraft:air"));
             CHECK(server.placement.Place(*a, {kOverworld, wx, wy, wz}, face, 0.5));
             const auto placed = server.dimensions.BlockAt({0, x, wy, z});
-            CHECK(BlockRegistry::Instance().Name(placed) == "minecraft:ladder");
+            CHECK(BlockRegistry::Instance().Name(placed) == hung);
             bool matchedFace = false;
-            for (const auto& [key, state] : BlockRegistry::Instance().States(placed))
-                if (key == "facing_direction")
-                    if (const auto* value = std::get_if<int32_t>(&state))
-                        matchedFace = *value == face;
+            for (const auto& [key, state] : BlockRegistry::Instance().States(placed)) {
+                if (const auto* value = std::get_if<int32_t>(&state); value && key == "facing_direction")
+                    matchedFace = *value == face;
+                if (const auto* value = std::get_if<std::string>(&state);
+                    value && key == "minecraft:cardinal_direction")
+                    matchedFace = *value == names[face - 2];
+            }
             CHECK(matchedFace);
         }
         CHECK(stack.count == 1);
@@ -232,8 +240,7 @@ int main() {
         for (const auto& [dx, dz] : offsets)
             CHECK(BlockRegistry::Instance().Name(server.dimensions.BlockAt({0, wx + dx, wy, wz + dz})) ==
                   "minecraft:air");
-    } else
-        CHECK(false);
+    }
     // MineBlock is the client's durability prediction, not a second mining operation.
     if (const auto* pick = BlockCatalog::Instance().ItemByName("minecraft:iron_pickaxe")) {
         a->Inventory().main[4] = a->Inventory().MakeStack(pick->networkId, 1);

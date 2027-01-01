@@ -151,7 +151,8 @@ namespace perlin::server {
             const uint16_t form = BlockCatalog::Instance().DefaultBlock(wall);
             return Known(form) ? std::optional(form) : std::nullopt;
         }
-        if (name == "minecraft:ladder" || (face == kUp && name == "minecraft:vine") ||
+        if (name == "minecraft:ladder" || name == "minecraft:shelf_mushroom" ||
+            (face == kUp && name == "minecraft:vine") ||
             (face == kDown &&
              (name.ends_with("_sign") || name.ends_with("banner") || name.ends_with("torch"))))
             return std::nullopt;

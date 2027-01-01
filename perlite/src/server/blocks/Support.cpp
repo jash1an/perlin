@@ -41,8 +41,8 @@ namespace perlin::server {
             std::span<const PlannedBlock> planned;
         };
 
-        // The block a torch leans on; below it for one that stands.
-        IVec3 TorchSide(const std::string& facing) {
+        // The cell on this side; the one below when no side is named, as for a torch that stands.
+        IVec3 Towards(const std::string& facing) {
             if (facing == "north")
                 return {0, 0, -1};
             if (facing == "south")
@@ -107,11 +107,15 @@ namespace perlin::server {
             return shapes.UpdateFromNeighbours(view, pos) == view.Get(pos);
         }
         case Footing::Torch: {
-            const IVec3 side = TorchSide(*b.Text(block, "torch_facing_direction"));
+            const IVec3 side = Towards(*b.Text(block, "torch_facing_direction"));
             return side.y < 0 ? floor : b.Entry(view.Get(pos + side)).full;
         }
         case Footing::Hanging:
             return behind().full;
+        case Footing::Shelf: {
+            const std::string* front = b.Text(block, "minecraft:cardinal_direction");
+            return front && b.Entry(view.Get(pos - Towards(*front))).full;
+        }
         case Footing::Button:
             return behind().topCentre;
         case Footing::Farmland:

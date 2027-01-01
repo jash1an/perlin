@@ -23,10 +23,9 @@ namespace perlin::entity {
         }
 
         static constexpr float TextOpacity(bool sneaking, bool java, bool seeThrough) {
-            return seeThrough       ? 180.0f / 255.0f
-                   : sneaking && java ? 32.0f / 255.0f
-                   : sneaking         ? 127.0f / 255.0f
-                                      : 1.0f;
+            if (!java)
+                return sneaking ? 32.0f / 255.0f : 1.0f;
+            return seeThrough || sneaking ? 32.0f / 255.0f : 1.0f;
         }
     };
 

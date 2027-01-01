@@ -717,8 +717,10 @@ namespace perlin::entity {
                 submit(glyphMesh, fontTexture, true);
                 submit(badgeMesh, badgeTexture, true);
             }
-            submit(glyphMesh, fontTexture, false);
-            submit(badgeMesh, badgeTexture, false);
+            if (java || tag.sneaking) {
+                submit(glyphMesh, fontTexture, false);
+                submit(badgeMesh, badgeTexture, false);
+            }
             if (in.nametagDepth && backgroundMesh) {
                 const uint32_t mesh = backgroundMesh;
                 UiDraw draw;

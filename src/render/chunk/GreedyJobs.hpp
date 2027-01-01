@@ -57,6 +57,10 @@ namespace perlin::mesh {
         }
 
     public:
+        // Written out, so that it is no constant expression: MSVC runs out of memory when it works out the
+        // tables in every file that includes this one.
+        GreedyJobs() {}
+
         void Enable(bool enabled) {
             std::lock_guard guard(lock);
             count = 0;

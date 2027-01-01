@@ -1774,7 +1774,8 @@ jobs:
       group: build-xbox-${{ needs.publication.outputs.lane }}
       cancel-in-progress: true
     runs-on: windows-2025
-    timeout-minutes: 120
+    # A build without the compiler cache takes a little more than two hours.
+    timeout-minutes: 180
     env:
       SCCACHE_GHA_ENABLED: "true"
       SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}

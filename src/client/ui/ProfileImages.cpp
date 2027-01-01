@@ -16,8 +16,9 @@
 
 namespace perlin::ui {
     namespace {
-        constexpr int kMostDetail = 8;
         constexpr int kModelFaceSize = 32;
+        // Of a head in the chat or in the list of players, which is small.
+        constexpr int kIconDetail = 4;
         constexpr size_t kMostPictures = 256;
 
         // The usual head can be cut out of the texture. Other heads have to be drawn.
@@ -64,13 +65,33 @@ namespace perlin::ui {
         return xuid;
     }
 
-    Texture SkinFace(const entity::SkinData& skin) {
+    Texture SkinFace(const entity::SkinData& skin, int mostDetail) {
         if (NeedsModel(skin))
             if (Texture face = ModelFace(skin); !face.pixels.empty())
                 return face;
         if (!SkinHasHead(skin.skinWidth, skin.skinHeight))
             return {};
-        return SkinHeadTexture(skin.skinRgba, skin.skinWidth, std::min(skin.skinWidth / 64, kMostDetail));
+        return SkinHeadTexture(skin.skinRgba, skin.skinWidth, std::min(skin.skinWidth / 64, mostDetail));
+    }
+
+    std::string KeepHead(UiAssets& assets, const std::string& uuid, const entity::SkinData* skin,
+                         bool* modelDrawn) {
+        const auto usual = [&assets] {
+            if (!assets.HasHead("default"))
+                assets.SetHead("default", DefaultHeadTexture());
+            return std::string("default");
+        };
+        if (!skin || skin->skinRgba.empty())
+            return usual();
+        std::string key = uuid + ":" + std::to_string(skin->serial);
+        if (assets.HasHead(key))
+            return key;
+        if (modelDrawn && NeedsModel(*skin) && std::exchange(*modelDrawn, true))
+            return usual();
+        Texture face = SkinFace(*skin, kIconDetail);
+        // Kept as well, so that the model is not read again for every frame.
+        assets.SetHead(key, face.pixels.empty() ? DefaultHeadTexture() : std::move(face));
+        return key;
     }
 
     ProfileImages& ProfileImages::Instance() {

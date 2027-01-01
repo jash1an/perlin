@@ -2,6 +2,7 @@
 #include "client/systems/text/FormatCodes.hpp"
 #include "client/ui/HoverItems.hpp"
 #include "client/ui/HudFeed.hpp"
+#include "client/ui/ProfileImages.hpp"
 #include "util/Log.hpp"
 #include "util/SystemInfo.hpp"
 #include "client/application/ClientApplication.hpp"

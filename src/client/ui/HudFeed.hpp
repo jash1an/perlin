@@ -44,6 +44,4 @@ namespace perlin::ui {
     Texture SkinHeadTexture(const std::vector<uint8_t>& rgba, int skinWidth, int detail = 1);
     Texture DefaultHeadTexture();
     bool SkinHasHead(int skinWidth, int skinHeight);
-    // Keeps the head of a skin with the textures of the interface and returns its key.
-    std::string KeepHead(UiAssets& assets, const std::string& uuid, const entity::SkinData* skin);
 }

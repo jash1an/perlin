@@ -4,6 +4,7 @@
 #include <cmath>
 #include <atomic>
 #include <future>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -535,9 +536,44 @@ namespace perlin::ui {
         return out;
     }
 
+    namespace {
+        // The square of the picture, seen from the joint of the head. Its left top corner comes first.
+        struct FaceFrame {
+            float left = -4.0f, top = 8.0f, side = 8.0f;
+        };
+
+        // A model can have a small or a large head, ears, or its head away from the joint.
+        FaceFrame FrameHead(const attachable::Geometry& geometry, const attachable::Bone& head) {
+            constexpr float slack = 1.0f, smallest = 2.0f, largest = 20.0f;
+            attachable::BuiltMesh mesh;
+            attachable::BuildMesh(
+                geometry, {}, {}, mesh,
+                [&head](const std::string& bone) {
+                    return bone == head.name;
+                },
+                nullptr, true, nullptr, attachable::BoxLayout::Bedrock);
+            glm::vec3 low(kFarthest), high(-kFarthest);
+            for (const attachable::Quad& quad : mesh.body)
+                for (const glm::vec3& corner : quad.p) {
+                    low = glm::min(low, corner - head.pivot);
+                    high = glm::max(high, corner - head.pivot);
+                }
+            const FaceFrame usual;
+            const float side = std::max(high.x - low.x, high.y - low.y);
+            // A layer a little above the skin does not make the usual head smaller. Wings or a cloud on the
+            // bone of the head would leave nothing to see of the face.
+            const bool fits = std::abs(low.x - usual.left) <= slack &&
+                              std::abs(high.y - usual.top) <= slack &&
+                              std::abs(high.x - usual.left - usual.side) <= slack &&
+                              std::abs(low.y - usual.top + usual.side) <= slack;
+            if (fits || !(side >= smallest && side <= largest))
+                return usual;
+            return {(low.x + high.x - side) * 0.5f, (low.y + high.y + side) * 0.5f, side};
+        }
+    }
+
     Texture RenderFace(std::span<const HeadModel> models, int size) {
-        constexpr float headSize = 8.0f;
-        const float scale = static_cast<float>(size) / headSize;
+        std::optional<FaceFrame> frame;
         Texture out;
         out.width = out.height = size;
         out.pixels.assign(static_cast<size_t>(size) * static_cast<size_t>(size) * 4, 0);
@@ -566,10 +602,14 @@ namespace perlin::ui {
                     return parts.contains(bone);
                 },
                 nullptr, true, nullptr, attachable::BoxLayout::Bedrock);
+            // The eyes of a persona are a second model on the same head.
+            if (!frame)
+                frame = FrameHead(*model.geometry, *head);
+            const float scale = static_cast<float>(size) / frame->side;
             // The model looks at -Z. In the picture x goes right, y down and the depth away from the viewer.
             const auto place = [&](const glm::vec3& p) {
-                return glm::vec3((p.x - head->pivot.x + headSize * 0.5f) * scale,
-                                 (head->pivot.y + headSize - p.y) * scale, p.z);
+                return glm::vec3((p.x - head->pivot.x - frame->left) * scale,
+                                 (head->pivot.y + frame->top - p.y) * scale, p.z);
             };
             for (const attachable::Quad& quad : mesh.body)
                 for (const int corner : {1, 2}) {

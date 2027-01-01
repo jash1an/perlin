@@ -32,7 +32,7 @@ namespace perlin::ui {
         int width = 0, height = 0;
     };
     // The face of a player whose head is made of these models, each with a texture of its own. It covers
-    // what the head of a usual player covers. No pixels when nothing of the head is there.
+    // the head of a usual player, or the whole head of a model that has another size. No pixels when nothing of the head is there.
     Texture RenderFace(std::span<const HeadModel> models, int size);
     bool GuessSlimSkin(const std::vector<unsigned char>& skin, int skinW, int skinH);
 }

@@ -344,3 +344,55 @@ TEST(ProfileImageRenderer, DrawsThePlayerThatThePackNames) {
     EXPECT_FALSE(FindFace(draw(EmitLayout::Hud).scene.nodes));
     EXPECT_TRUE(emitter.UnknownRenderers().empty());
 }
+
+namespace {
+    // A head of blocks with a white texture, where the cube that is asked for shows the face.
+    std::shared_ptr<entity::SkinData> ModelSkin(const std::string& cubes) {
+        auto skin = Skin();
+        skin->geometryName = "geometry.server_test";
+        skin->geometryJson = R"json({"format_version":"1.12.0","minecraft:geometry":[
+            {"description":{"identifier":"geometry.server_test","texture_width":64,"texture_height":64},"bones":[
+                {"name":"head","pivot":[0,24,0],"cubes":[)json" +
+                             cubes + "]}]}]}";
+        return skin;
+    }
+}
+
+TEST(SkinFace, HeadsOfOtherSizesFillThePicture) {
+    const std::array face{kRed, kGreen, kRed, kGreen};
+    // The face of the small head uses its front, which is 4 pixels wide.
+    auto little = ModelSkin(R"({"origin":[-2,20,-2],"size":[4,4,4],"uv":[6,4]})");
+    EXPECT_EQ(Quarters(SkinFace(*little)), face);
+    // Wings on the head do not make the face tiny.
+    auto wings = ModelSkin(
+        R"({"origin":[-4,24,-4],"size":[8,8,8],"uv":[0,0]},{"origin":[-30,24,6],"size":[60,20,0],"uv":[0,32]})");
+    EXPECT_EQ(Quarters(SkinFace(*wings)), face);
+    // Ears belong to the head: the face moves down.
+    auto ears = ModelSkin(
+        R"({"origin":[-4,24,-4],"size":[8,8,8],"uv":[0,0]},{"origin":[-4,32,0],"size":[8,8,0],"uv":[32,32]})");
+    const auto picture = SkinFace(*ears);
+    EXPECT_EQ(At(picture, 12, 24), kRed);
+    EXPECT_EQ(At(picture, 20, 24), kGreen);
+    EXPECT_EQ(At(picture, 12, 8)[3], 0);
+    EXPECT_EQ(At(picture, 2, 24)[3], 0);
+}
+
+TEST(PlayerHead, OneModelIsReadInAFrame) {
+    UiAssets assets;
+    const auto usual = Skin();
+    const auto first = ModelSkin(R"({"origin":[-4,24,-4],"size":[8,8,8],"uv":[0,0]})");
+    const auto second = ModelSkin(R"({"origin":[-2,20,-2],"size":[4,4,4],"uv":[6,4]})");
+    bool drawn = false;
+    EXPECT_NE(KeepHead(assets, "a", usual.get(), &drawn), "default");
+    EXPECT_FALSE(drawn);
+    const auto key = KeepHead(assets, "b", first.get(), &drawn);
+    EXPECT_NE(key, "default");
+    EXPECT_EQ(KeepHead(assets, "c", second.get(), &drawn), "default");
+    EXPECT_EQ(KeepHead(assets, "b", first.get(), &drawn), key);
+    drawn = false;
+    const auto other = KeepHead(assets, "c", second.get(), &drawn);
+    Texture picture;
+    ASSERT_TRUE(assets.Head(other, picture));
+    EXPECT_EQ(Quarters(picture), (std::array{kRed, kGreen, kRed, kGreen}));
+    EXPECT_EQ(KeepHead(assets, "d", nullptr), "default");
+}

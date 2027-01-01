@@ -1,7 +1,6 @@
 #include "client/ui/HudFeed.hpp"
 
 #include "client/systems/actor/EntityTracker.hpp"
-#include "client/systems/sprites/UiAssets.hpp"
 #include "world/item/Items.hpp"
 
 #include <algorithm>
@@ -149,14 +148,5 @@ namespace perlin::ui {
                 o[3] = 255;
             }
         return t;
-    }
-
-    std::string KeepHead(UiAssets& assets, const std::string& uuid, const entity::SkinData* skin) {
-        const bool own = skin && SkinHasHead(skin->skinWidth, skin->skinHeight);
-        std::string key = own ? uuid + ":" + std::to_string(skin->serial) : "default";
-        if (!assets.HasHead(key))
-            assets.SetHead(key,
-                           own ? SkinHeadTexture(skin->skinRgba, skin->skinWidth) : DefaultHeadTexture());
-        return key;
     }
 }

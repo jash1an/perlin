@@ -12,6 +12,7 @@
 #include "client/systems/multiplayer/HudItemConvert.hpp"
 #include "client/systems/sprites/ItemData.hpp"
 #include "client/ui/HudFeed.hpp"
+#include "client/ui/ProfileImages.hpp"
 #include "client/ui/HudRenderers.hpp"
 #include "client/systems/resources/AssetJobs.hpp"
 #include "client/systems/resources/ServerBlocks.hpp"
@@ -353,8 +354,9 @@ namespace perlin::screen {
         s.tabHeader.clear();
         s.tabFooter.clear();
         ui::UiAssets& assets = uiAssets;
+        bool modelDrawn = false;
         const auto head = [&](const session::TabPlayer& p) {
-            return ui::KeepHead(assets, p.uuid, p.skin.get());
+            return ui::KeepHead(assets, p.uuid, p.skin.get(), &modelDrawn);
         };
         if (options.chat.heads) {
             const auto& players = live.ServerUi().tabPlayers;

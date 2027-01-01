@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 #include "client/systems/diagnostics/ProfileSettings.hpp"
 #include "client/systems/replay/RenderPlan.hpp"
 
@@ -10,6 +11,7 @@ namespace perlin {
         std::string playerName;
         std::string skin;
         std::string cape;
+        std::vector<std::string> openFiles; // that the system opens with Perlin
         bool slimArms = false;
         bool login = false;
         bool offline = false;

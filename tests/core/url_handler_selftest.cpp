@@ -44,7 +44,31 @@ TEST(UrlHandler, QuotesDesktopCommands) {
     EXPECT_EQ(perlin::platform::QuoteDesktopExec("/a b/$x\"y"), "\"/a b/\\$x\\\"y\"");
 }
 
+TEST(UrlHandler, OpensModFilesOnly) {
+    using perlin::platform::OpenedFile;
+    EXPECT_EQ(OpenedFile("/home/a b/Zoom.perlinmod"), "/home/a b/Zoom.perlinmod");
+    EXPECT_EQ(OpenedFile("C:\\Mods\\Zoom.PerlinMod"), "C:\\Mods\\Zoom.PerlinMod");
+    EXPECT_EQ(OpenedFile("file:///home/a%20b/Zoom.perlinmod"), "/home/a b/Zoom.perlinmod");
+    EXPECT_EQ(OpenedFile("file:///100%/Zoom.perlinmod"), "/100%/Zoom.perlinmod");
+    for (const char* other : {"", ".perlinmod", "--world", "-x.perlinmod", "perlin://join/a", "/a/b.zip"})
+        EXPECT_EQ(OpenedFile(other), "") << other;
+}
+
 #ifdef PERLIN_HAS_XDG_URL_HANDLER
+TEST(UrlHandler, DescribesModFiles) {
+    namespace fs = std::filesystem;
+    const perlin::test::SavedEnvironment environment{"PATH", "APPIMAGE", "XDG_DATA_HOME", "HOME"};
+    const perlin::test::TempDirectory temporary;
+    const auto& root = temporary.Path();
+    perlin::env::Set("PATH", root.c_str());
+    perlin::env::Unset("APPIMAGE");
+    perlin::env::Set("XDG_DATA_HOME", root.c_str());
+    EXPECT_TRUE(perlin::platform::RegisterModFiles("/opt/perlin"));
+    EXPECT_TRUE(Slurp(root / "mime/packages/io.perlin.client.xml").contains("glob pattern=\"*.perlinmod\""));
+    EXPECT_EQ(Slurp(root / "applications/perlin-mod.desktop"),
+              ReferenceEntry("/opt/perlin", "Game;", "application/x-perlinmod"));
+}
+
 TEST(UrlHandler, RegistersOnce) {
     namespace fs = std::filesystem;
     const perlin::test::SavedEnvironment environment{"PATH", "APPIMAGE", "XDG_DATA_HOME", "HOME"};

@@ -2,7 +2,7 @@
 Type=Application
 Name=Perlin
 Exec=perlin %u
-MimeType=x-scheme-handler/perlin;
+MimeType=x-scheme-handler/perlin;application/x-perlinmod;
 TryExec=perlin
 Icon=io.perlin.client
 Terminal=false

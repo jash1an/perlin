@@ -151,6 +151,7 @@ if(NOT ANDROID)
 endif()
 if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
     install(FILES platforms/linux/io.perlin.client.desktop DESTINATION share/applications)
+    install(FILES platforms/linux/io.perlin.client.xml DESTINATION share/mime/packages)
     install(DIRECTORY platforms/linux/icons/ DESTINATION share/icons/hicolor)
 endif()
 

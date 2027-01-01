@@ -1,5 +1,6 @@
 #include "client/platform/LaunchArgs.hpp"
 #include "client/services/discord/DiscordLaunch.hpp"
+#include "util/UrlHandlerRegistration.hpp"
 #include "client/platform/WindowSize.hpp"
 #include "client/services/discord/DiscordRpc.hpp"
 #include "client/systems/diagnostics/SceneTest.hpp"
@@ -199,6 +200,10 @@ namespace perlin {
 
             if (arg.starts_with(discord::kLaunchUrlPrefix)) {
                 args.server = discord::ServerFromUrl(arg);
+                continue;
+            }
+            if (const std::string file = platform::OpenedFile(arg); !file.empty()) {
+                args.openFiles.push_back(file);
                 continue;
             }
             if (arg.starts_with("minecraft://")) {

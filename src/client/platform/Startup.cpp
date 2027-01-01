@@ -9,6 +9,7 @@
 #include "util/Platform.hpp"
 #include "util/Relaunch.hpp"
 #include "util/TaskGroup.hpp"
+#include "util/UrlHandlerRegistration.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -114,6 +115,7 @@ namespace perlin::platform {
                 const std::string exe = perlin::paths::ExePath();
                 perlin::discord::RegisterUrlScheme("perlin", exe);
                 perlin::discord::RegisterLaunch(perlin::discord::kApplicationId, exe);
+                perlin::platform::RegisterModFiles(exe);
             });
 #endif
         Log("report", "{}", report::SystemLine(services::ThisBuild()));

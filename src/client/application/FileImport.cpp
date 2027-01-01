@@ -2,6 +2,7 @@
 #include "client/platform/AppPlatform.hpp"
 #include "client/screen/screens/pause/PauseScreen.hpp"
 #include "client/services/discord/DiscordLaunch.hpp"
+#include "client/systems/mods/ModManager.hpp"
 #include "client/systems/storage/WorldImport.hpp"
 #include "client/systems/resources/SkinImport.hpp"
 #include "client/systems/resources/SkinLoader.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace perlin {
@@ -104,6 +106,8 @@ namespace perlin {
     void ClientApplication::importDroppedFiles() {
         namespace fsys = std::filesystem;
         auto files = platform->TakeDropped();
+        const std::vector<std::string> opened = std::exchange(args.openFiles, {});
+        files.insert(files.end(), opened.begin(), opened.end());
         std::ranges::stable_partition(files, [](const std::string& path) {
             return !IsModelFile(path);
         });
@@ -209,6 +213,18 @@ namespace perlin {
                            fsys::copy_options::overwrite_existing | fsys::copy_options::recursive, e);
             if (!e)
                 DropStagedCopy(src);
+            if (!e && std::ranges::contains(opened, dropped)) {
+                // A double click on a file must not hand it what the player allowed another mod of that name.
+                const std::string name = src.stem().string() + "=";
+                if (std::erase_if(options.approvedMods, [&](const std::string& entry) {
+                        return entry.starts_with(name);
+                    })) {
+                    options.Save();
+                    mods::ModManager::Instance().SetApproved(options.approvedMods);
+                }
+                notifications.Push("Mod added", src.stem().string() + ": see Mods to allow and set it up",
+                                   ui::NoticeKind::Plugin);
+            }
             chat.AddMessage(e ? "Could not add " + src.filename().string()
                               : "Added " + src.filename().string() + " to " + sub,
                             hudAnim.ticks);

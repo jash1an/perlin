@@ -152,6 +152,7 @@ namespace perlin {
             bool onlineLogin = false;
             HandSettings hand;
             int guiScale = 0;
+            float guiScaleExact = 0.0f;
             SoundSettings sound;
             std::string language; // empty: the system language
             std::string dynamicLights = "off";
@@ -364,6 +365,7 @@ namespace perlin {
                       o.onlineLogin,
                       o.hand,
                       o.guiScale,
+                      o.guiScaleExact,
                       o.sound,
                       o.language,
                       o.dynamicLights,
@@ -520,6 +522,9 @@ namespace perlin {
         o.hand.armScale = std::clamp(o.hand.armScale, 0.1f, 4.0f);
         o.hand.itemScale = std::clamp(o.hand.itemScale, 0.1f, 4.0f);
         o.guiScale = std::clamp(stored.guiScale, 0, 16);
+        o.guiScaleExact = (std::isfinite(stored.guiScaleExact) && stored.guiScaleExact > 0.0f)
+                              ? std::clamp(stored.guiScaleExact, 0.5f, 6.0f)
+                              : 0.0f;
         o.sound = stored.sound;
         o.menuBlur = std::clamp(stored.menuBlur, 0, 10);
         o.developer = stored.developer;
@@ -747,6 +752,7 @@ namespace perlin {
                       onlineLogin,
                       hand,
                       guiScale,
+                      guiScaleExact,
                       sound,
                       language,
                       dynamicLights,

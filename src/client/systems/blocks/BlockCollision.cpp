@@ -358,6 +358,9 @@ namespace perlin {
             info.shape.jumpProperties |= physics::bds::ReducedJumpSurfaceProperty;
             info.shape.honey = true;
         }
+        // The vanilla wall_foliage_block gives shelf mushrooms a bounciness of 0.75, the bed surface.
+        if (blockName == "minecraft:shelf_mushroom" || blockName == "shelf_mushroom")
+            info.shape.surface = 2;
         bool replacedGeometry = chosen != nullptr || voxelShaped;
         if (chosen)
             for (const CollisionBox& box : chosen->boxes) {

@@ -220,6 +220,78 @@ def cross_plant(block, archetype="bush_block", material_name="plant", replaceabl
     }
 
 
+def shelf_mushroom(block):
+    """The wall fungus of the dappled forest, as in the vanilla pack: two sizes and four ways round."""
+    def box(origin, size):
+        return t_compound(origin=t_list("float", [float(v) for v in origin]),
+                          size=t_list("float", [float(v) for v in size]))
+
+    def material_instance(texture):
+        return t_compound(ambient_occlusion=t_float(0.0), packed_bools=t_byte(5),
+                          render_method=t_string("alpha_test_single_sided"), texture=t_string(texture))
+
+    def material_instances(material, texture):
+        return t_compound(mappings=t_compound(),
+                          materials=t_compound(**{material: material_instance(texture)}))
+
+    def geometry(identifier):
+        return t_compound(identifier=t_string(identifier), culling=t_string(""))
+
+    def turn(degrees):
+        return t_compound(rotation=t_list("float", [0.0, float(degrees), 0.0]))
+
+    def condition(growth, direction=None):
+        text = f"query.block_state('growth') == {growth}"
+        if direction:
+            text += f" && query.block_state('minecraft:cardinal_direction') == '{direction}'"
+        return t_string(text)
+
+    turns = {"south": 180, "west": 90, "east": 270}
+    components = {
+        "minecraft:collision_box": box([-5, 4, 1], [10, 7, 7]),
+        "minecraft:connection_rule": t_compound(accepts_connections_from=t_string("none")),
+        "minecraft:destructible_by_explosion": t_compound(explosion_resistance=t_float(0.0)),
+        "minecraft:destructible_by_mining": t_compound(seconds_to_destroy=t_float(0.0)),
+        "minecraft:destruction_particles": t_compound(particle_count=t_int(48),
+                                                      texture=t_string("shelf_mushroom_particle"),
+                                                      tint_method=t_string("none")),
+        "minecraft:geometry": geometry("minecraft:geometry.shelf_mushroom_small"),
+        "minecraft:loot": t_string("loot_tables/blocks/shelf_mushroom_growth_0.json"),
+        "minecraft:map_color": t_string("#ba8524"),
+        "minecraft:material_instances": material_instances("small", "shelf_mushroom_small"),
+        "minecraft:movable": t_compound(movement_type=t_string("popped")),
+        "minecraft:selection_box": box([-5, 8, 1], [10, 3, 7]),
+    }
+    permutations = []
+    for direction, degrees in turns.items():
+        permutations.append({"condition": condition(0, direction),
+                             "components": t_compound(**{"minecraft:transformation": turn(degrees)})})
+    permutations.append({"condition": condition(1), "components": t_compound(**{
+        "minecraft:loot": t_string("loot_tables/blocks/shelf_mushroom_growth_1.json")})})
+    for direction in ("north", "south", "west", "east"):
+        grown = {
+            "minecraft:collision_box": box([-7, 4, -2], [14, 7, 10]),
+            "minecraft:geometry": geometry("minecraft:geometry.shelf_mushroom_large"),
+            "minecraft:material_instances": material_instances("large", "shelf_mushroom_large"),
+            "minecraft:selection_box": box([-7, 6, -2], [14, 5, 10]),
+        }
+        if direction in turns:
+            grown["minecraft:transformation"] = turn(turns[direction])
+        permutations.append({"condition": condition(1, direction), "components": t_compound(**grown)})
+    return {
+        "components": t_compound(**components),
+        "menu_category": t_compound(category=t_string("nature"), group=t_string(""),
+                                    is_hidden_in_commands=t_byte(0)),
+        "molangVersion": t_int(13),
+        "permutations": t_list("compound", permutations),
+        "vanilla_block_data": t_compound(
+            block_archetype=t_compound(type=t_string("wall_foliage_block"), size_count=t_int(2),
+                                       is_bonemealable=t_byte(1), bounciness=t_float(0.75),
+                                       fall_damage_multiplier=t_float(0.5)),
+            block_id=t_int(block["id"]), material=t_string("solid_plant")),
+    }
+
+
 SHAPE = re.compile(r"^(" + "|".join(COLORS) + r")_(concrete|wool)_(double_slab|slab|stairs)$")
 
 
@@ -232,7 +304,7 @@ def convert_blocks(blocks, out):
         elif block["name"] == "red_shrub":
             properties = cross_plant(block)
         elif block["name"] == "shelf_mushroom":
-            properties = cross_plant(block, "wall_foliage_block", "solid_plant", False)
+            properties = shelf_mushroom(block)
         else:
             continue
         entries.append(("minecraft:" + block["name"], root(properties)))

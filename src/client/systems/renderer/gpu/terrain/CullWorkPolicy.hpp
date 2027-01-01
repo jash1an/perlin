@@ -8,8 +8,8 @@ namespace perlin::gpu {
     // keep the compute paths available for profiling on every capable device.
     inline constexpr size_t kCpuTerrainSections = 256;
     inline constexpr size_t kCpuEntityDraws = 512;
-    constexpr size_t CpuTerrainLimit(bool alreadyCpu) {
-        return alreadyCpu ? kCpuTerrainSections + kCpuTerrainSections / 2 : kCpuTerrainSections;
+    constexpr size_t CpuTerrainLimit(bool alreadyCpu, size_t base = kCpuTerrainSections) {
+        return alreadyCpu ? base + base / 2 : base;
     }
     constexpr bool ForceGpuCull(const char* value) {
         return value && *value && !(value[0] == '0' && value[1] == '\0');

@@ -81,9 +81,9 @@ namespace perlin {
                 }
             }
             auto& first = mips.emplace_back();
-            if (anyClear || base == TileBase::Copy)
+            if (anyClear || base != TileBase::BorrowUnchanged)
                 first.assign(rgba, rgba + bytes);
-            if (anyClear) {
+            if (anyClear && base != TileBase::Preprocessed) {
                 for (int y = 0; y < tile; y++)
                     for (int x = 0; x < tile; x++) {
                         uint8_t* px = first.data() + (static_cast<size_t>(y) * tile + x) * 4;
@@ -142,11 +142,18 @@ namespace perlin {
     }
 
     namespace {
+        gpu::TileMips CompleteTile(int side, const uint8_t* base) {
+            const size_t bytes = static_cast<size_t>(side) * side * 4;
+            auto chain = gpu::BuildTileMips(side / 2, base + bytes, gpu::TileBase::Preprocessed);
+            chain.emplace(chain.begin(), base, base + bytes);
+            return chain;
+        }
+
         // A single worker pool is shared by every bounded batch of this load.
         // Submit mip uploads on the render thread in the original tile order.
         // Do not retain the generated mip chains of the entire resource pack.
         template <class Consume>
-        void BuildMipsBounded(const uint8_t* rgba, int tilePx, int first, int count, Consume&& consume) {
+        void BuildMipsBounded(gpu::Gpu& renderer, const uint8_t* rgba, int tilePx, int first, int count, Consume&& consume) {
             if (count <= 0)
                 return;
             const size_t tileBytes = static_cast<size_t>(tilePx) * tilePx * 4;
@@ -179,11 +186,43 @@ namespace perlin {
                         tilePx, rgba + tileBytes * (static_cast<size_t>(first) + offset + i),
                         gpu::TileBase::Copy);
                 };
+                // Overlap the offscreen draw with CPU work on the rest of this batch.
+                auto* secondary = n * tileBytes >= 65536 ? renderer.ProbeAdapter() : nullptr;
+                auto* atlas = secondary ? secondary->Atlas() : nullptr;
+                const auto* start = rgba + tileBytes * (static_cast<size_t>(first) + offset);
+                unsigned split = std::min<size_t>(n / 2, gpu::SecondaryAtlas::Capacity(tilePx));
+                if (!atlas || !atlas->Begin(start, split, tilePx))
+                    split = 0;
+                const auto host = [&](size_t i) { build(i + split); };
                 if (pool)
-                    pool->ParallelFor(n, build);
+                    pool->ParallelFor(n - split, host);
                 else
-                    for (size_t i = 0; i < n; ++i)
+                    for (size_t i = split; i < n; ++i)
                         build(i);
+                if (split) {
+                    const auto* pixels = atlas->Finish();
+                    // Verify the first tile on each handoff before trusting row order,
+                    // rounding and channel packing from this driver.
+                    build(0);
+                    if (!pixels || std::memcmp(pixels, built[0][0].data(), tileBytes) ||
+                        std::memcmp(pixels + tileBytes, built[0][1].data(), tileBytes / 4))
+                        pixels = nullptr;
+                    const auto finish = [&](size_t i) {
+                        if (!i)
+                            return;
+                        if (!pixels) {
+                            build(i);
+                            return;
+                        }
+                        const auto* base = pixels + i * (tileBytes + tileBytes / 4);
+                        built[i] = CompleteTile(tilePx, base);
+                    };
+                    if (pool)
+                        pool->ParallelFor(split, finish);
+                    else
+                        for (size_t i = 1; i < split; ++i)
+                            finish(i);
+                }
                 for (size_t i = 0; i < n; ++i) {
                     consume(first + static_cast<int>(offset + i), built[i]);
                     // Release each chain as soon as WriteTexture has copied it.
@@ -202,7 +241,7 @@ namespace perlin {
                     uint32_t height, const uint8_t* pixels, uint32_t rowBytes) {
                     gpu.WriteTexture(pageHandle(page), layer, x, y, width, height, pixels, rowBytes, mip);
                 });
-            BuildMipsBounded(rgba, tilePx, first, count, [&](int tile, const gpu::TileMips& mips) {
+            BuildMipsBounded(gpu, rgba, tilePx, first, count, [&](int tile, const gpu::TileMips& mips) {
                 batch.Add(tile, mips);
             });
             batch.Flush();
@@ -266,7 +305,7 @@ namespace perlin {
         if (!AllocateAtlasPage(grown, page, tiles, tileSize))
             return false;
         if (have > 0 && atlasSource.size() >= static_cast<size_t>(first + have) * tileSize * tileSize * 4) {
-            BuildMipsBounded(atlasSource.data(), tileSize, first, have,
+            BuildMipsBounded(gpu, atlasSource.data(), tileSize, first, have,
                              [&](int tile, const gpu::TileMips& mips) {
                                  WriteAtlasTile(grown, tile - first, mips);
                              });
@@ -486,16 +525,57 @@ namespace perlin {
                     pending.push_back({update, 0, {}});
             // Only read the cache until all workers have joined. The render thread
             // owns LRU eviction, revision counters, and all GPU writes.
-            workers.ParallelFor(
-                pending.size(),
-                [&](size_t i) {
+            auto* secondary = gpu.ProbeAdapter();
+            auto* atlas = secondary ? secondary->Atlas() : nullptr;
+            const size_t limit = atlas ? gpu::SecondaryAtlas::Capacity(tileSize) : 0;
+            const size_t helpers = pending.size() * tileBytes / bytesPerHelper;
+            if (!limit || helpers == 0) {
+                workers.ParallelFor(pending.size(), [&](size_t i) {
                     auto& job = pending[i];
                     job.key = gpu::TileMipKey(job.update.rgba, tileBytes, static_cast<uint32_t>(tileSize));
                     if (!animatedTiles.Find(job.key))
-                        job.built =
-                            gpu::BuildTileMips(tileSize, job.update.rgba, gpu::TileBase::BorrowUnchanged);
-                },
-                pending.size() * tileBytes / bytesPerHelper);
+                        job.built = gpu::BuildTileMips(tileSize, job.update.rgba, gpu::TileBase::BorrowUnchanged);
+                }, helpers);
+            } else {
+                workers.ParallelFor(pending.size(), [&](size_t i) {
+                    auto& job = pending[i];
+                    job.key = gpu::TileMipKey(job.update.rgba, tileBytes, static_cast<uint32_t>(tileSize));
+                }, helpers);
+                std::vector<Pending*> misses;
+                for (auto& job : pending)
+                    if (!animatedTiles.Find(job.key))
+                        misses.push_back(&job);
+                size_t split = std::min(limit, misses.size() / 2);
+                if (split * tileBytes < 65536)
+                    split = 0;
+                if (split) {
+                    std::vector<uint8_t> packed(split * tileBytes);
+                    for (size_t i = 0; i < split; ++i)
+                        std::memcpy(packed.data() + i * tileBytes, misses[i]->update.rgba, tileBytes);
+                    if (!atlas->Begin(packed.data(), static_cast<unsigned>(split), tileSize))
+                        split = 0;
+                }
+                const auto build = [&](size_t i) {
+                    auto& job = *misses[i];
+                    job.built = gpu::BuildTileMips(tileSize, job.update.rgba, gpu::TileBase::BorrowUnchanged);
+                };
+                workers.ParallelFor(misses.size() - split, [&](size_t i) { build(i + split); }, helpers);
+                if (split) {
+                    const auto* pixels = atlas->Finish(false);
+                    if (pixels) {
+                        const auto test = gpu::BuildTileMips(tileSize, misses[0]->update.rgba, gpu::TileBase::Copy);
+                        if (std::memcmp(pixels, test[0].data(), tileBytes) ||
+                            std::memcmp(pixels + tileBytes, test[1].data(), tileBytes / 4))
+                            pixels = nullptr;
+                    }
+                    workers.ParallelFor(split, [&](size_t i) {
+                        if (pixels)
+                            misses[i]->built = CompleteTile(tileSize, pixels + i * (tileBytes + tileBytes / 4));
+                        else
+                            build(i);
+                    }, helpers);
+                }
+            }
             for (auto& job : pending)
                 ApplyAtlasUpdate(job.update, job.key, std::move(job.built));
             updates = updates.subspan(part.size());

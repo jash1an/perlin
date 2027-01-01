@@ -36,6 +36,7 @@ namespace perlin {
         std::array<uint32_t, kRenderLayerCount> count;
         bool split = false;
         std::array<std::array<uint32_t, kFaceGroups>, kSplitLayers> faces{};
+        uint64_t revision = 0;
     };
 
     struct SectionVis {

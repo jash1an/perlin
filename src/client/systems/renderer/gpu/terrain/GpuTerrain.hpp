@@ -1,4 +1,5 @@
 #pragma once
+#include "client/systems/renderer/gpu/terrain/TerrainWire.hpp"
 #include "client/systems/renderer/gpu/terrain/NearStreamGrid.hpp"
 #include "client/systems/gfx/Frustum.hpp"
 #include "client/systems/renderer/gpu/terrain/ChunkMeshStore.hpp"
@@ -37,8 +38,9 @@ namespace perlin::gpu {
             uint32_t flags;
             int32_t chunkX, chunkZ;
             uint32_t caveSlot, caveBit;
+            float side;
         };
-        static_assert(sizeof(Record) == 80, "Record must match SectionRecord in terrain_cull.slang");
+        static_assert(sizeof(Record) == 84);
 
         struct FrameInput {
             Frustum frustum;
@@ -222,8 +224,8 @@ namespace perlin::gpu {
         void BuildRecords(const ChunkMeshStore::Chunk& g, bool lod, uint32_t caveSlot,
                           std::vector<Record>& out) const;
         uint32_t AllocBlock(uint32_t size);
-        void FreeBlock(const RecordBlock& block);
-        void Release(const Key& key);
+        void FreeBlock(const RecordBlock& block, bool replacing);
+        void Release(const Key& key, bool replacing = false);
         void Place(const Key& key, const ChunkMeshStore::Chunk& g, bool replace = false);
         void UploadRange(uint32_t first, uint32_t count);
         void Layout();
@@ -243,6 +245,7 @@ namespace perlin::gpu {
         uint32_t chunkTableCapacity = 0, chunkRows = 0;
         bool chunkTableDirty = true;
         bool tilesValid = false;
+        std::vector<std::array<uint32_t, 12>> previousTiles, previousChunks;
 
         conduit::buffer_handle recordBuffer, visibility, bucketBuffer, caveBuffer, commandsEarly,
             commandsLate, counts, hiz, commandsShadow;
@@ -256,7 +259,7 @@ namespace perlin::gpu {
 
         uint32_t recordCapacity = 0, bucketCapacity = 0, caveCapacity = 0, commandCapacity = 0;
         conduit::bind_group_handle hizGroup;
-        bool hizGather = false, hizPaired = false, forwardDepth = false;
+        bool hizGather = false, hizPaired = false, hizFused = false, forwardDepth = false;
         conduit::texture_handle hizGroupDepth;
         uint64_t hizGroupTextureEpoch = 0;
         uint32_t hizW = 0, hizH = 0, hizLevels = 0;
@@ -321,8 +324,14 @@ namespace perlin::gpu {
             bool operator==(const CullCacheKey&) const = default;
         };
         CullCacheKey currentCull{}, cachedCull{};
+        struct SlotConstants {
+            decltype(CullCacheKey::params) bytes{};
+            bool valid = false;
+        };
+        std::vector<SlotConstants> slotConstants;
         bool cacheValid = false, reusedEarly = false, earlyRecorded = false;
         uint64_t candidateIndices = 0;
+        bool usingSecondaryProbe = false;
         TerrainProbeCache occlusionProbe;
         uint32_t frameSlot = 0;
         uint32_t depthW = 0, depthH = 0;

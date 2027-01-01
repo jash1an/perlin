@@ -38,6 +38,7 @@ namespace perlin::gpu {
             bool split = false;
             std::array<std::array<uint32_t, kFaceGroups>, kSplitLayers> faces{};
             uint8_t validFaceSplits = 0xffu;
+            uint64_t revision = 0;
         };
         // Only the Metal depth grid uses these per-section bounds.
         struct SectionDepth {

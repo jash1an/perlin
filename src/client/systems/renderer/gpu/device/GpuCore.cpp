@@ -13,6 +13,7 @@
 #include <filesystem>
 
 #include "util/Log.hpp"
+#include "util/Env.hpp"
 #include "client/systems/diagnostics/FrameProfiler.hpp"
 #include "client/systems/renderer/gpu/device/SafeMode.hpp"
 #include <algorithm>
@@ -212,16 +213,28 @@ namespace perlin::gpu {
         io.validation = s.validation;
         io.crash_diagnostics = CrashDiagnostics().load();
         io.hooks = s.hooks;
+        const bool allowVendor = !s.offscreen && !s.validation && !gfxdebug::Attached() &&
+                                 SafeModeLevel().load() == 0 &&
+                                 (s.api == api::d3d12 || s.api == api::vulkan);
+        const char* multi = PERLIN_ENV("PERLIN_MULTI_GPU");
+        const bool dual = multi && std::string_view(multi) == "1";
+        if (allowVendor && s.reflex && !dual)
+            latency.Prepare(s.api, io.hooks);
         instance = create_instance(s.api, io);
         if (!instance || instance->adapters().empty())
             return fail(std::string(api_name(s.api)) + " is not available on this machine");
 
         device_options dop;
         dop.adapter_index = s.adapterIndex;
+        const auto* split = PERLIN_ENV("PERLIN_SPLIT_FRAME");
+        dop.split_frame = dual && allowVendor && s.api == api::vulkan && s.parallelSceneRecording &&
+                          (!split || std::string_view(split) == "1") &&
+                          s.adapterIndex < instance->adapters().size() &&
+                          instance->adapters()[s.adapterIndex].dedicated_vram >= (6ull << 30);
         dop.validation = s.validation;
         dop.state_validation = s.validation;
         dop.frames_in_flight = std::max(1u, s.framesInFlight);
-        dop.hooks = s.hooks;
+        dop.hooks = io.hooks;
         // The adapter identity must come from this instance, not the earlier probe.
         std::vector<uint8_t> persisted;
         pipelineCacheKey = "perlin-pipeline-v2/" + std::to_string(submission::Digest(shaderPack));
@@ -247,6 +260,12 @@ namespace perlin::gpu {
 #endif
         ApplyPipelineWorkers(dop, s.pipelineThreads);
         settings.ringChunkBytes = std::clamp<uint64_t>(s.ringChunkBytes, 1ull << 20, 16ull << 20);
+        if (allowVendor && s.adapterIndex < instance->adapters().size() &&
+            instance->adapters()[s.adapterIndex].vendor_id == conduit::vendor_id::nvidia)
+            latency.PrepareDiagnostics(s.api);
+        if (allowVendor && s.api == api::d3d12 && s.adapterIndex < instance->adapters().size() &&
+            instance->adapters()[s.adapterIndex].vendor_id == conduit::vendor_id::amd)
+            FrameLatency::ConfigureRadeon(dop);
         device = instance->create_device(dop);
         if (!device)
             return fail("could not create a " + std::string(api_name(s.api)) + " device");
@@ -262,7 +281,9 @@ namespace perlin::gpu {
         settings.parallelUploads =
             s.parallelUploads && settings.asyncFreshUploads && (s.api == api::vulkan || s.api == api::none);
         settings.parallelSceneRecording =
-            s.parallelSceneRecording && queueSafe && (s.api == api::vulkan || s.api == api::d3d12);
+            s.parallelSceneRecording && queueSafe && s.recordingWorkers >= 2 &&
+            caps.adapter.type == adapter_type::discrete && caps.adapter.dedicated_vram >= (6ull << 30) &&
+            (s.api == api::vulkan || s.api == api::d3d12);
         if (settings.asyncFreshUploads) {
             transferFence = device->create_fence();
             settings.asyncFreshUploads = static_cast<bool>(transferFence);
@@ -311,6 +332,8 @@ namespace perlin::gpu {
         vertexShaders.assign(programs.size(), {});
         fragmentShaders.assign(programs.size(), {});
         for (size_t i = 0; i < programs.size(); i++) {
+            if (programs[i].name == "atlas_secondary")
+                continue;
             if (programs[i].name.ends_with(kAtlasVariantSuffix) && !indexedSupported)
                 continue;
             // GLES also consumes SPIR-V, including on devices without gather.
@@ -410,6 +433,42 @@ namespace perlin::gpu {
             RefreshSurfaceExtent();
             LogSwapchain(sc.width, sc.height);
         }
+        if (allowVendor)
+            latency.Attach(*device);
+        if (caps.features.split_frame)
+            Log("gpu", "Linked Vulkan split frame enabled for offscreen world rendering");
+        if (dual && !caps.features.split_frame && queueSafe && !s.offscreen &&
+            (s.api == api::d3d12 || s.api == api::vulkan)) {
+            auto probe = std::make_unique<SecondaryProbe>();
+            if (probe->Init(*instance, caps.adapter, library)) {
+                Log("gpu", "Terrain workload estimates on second adapter {}", probe->Adapter().name);
+                if (probe->Atlas())
+                    Log("gpu", "Secondary atlas graphics pipeline enabled");
+                secondary = std::move(probe);
+            } else {
+                Log("gpu", "No usable secondary compute adapter, retaining single GPU");
+            }
+        }
+        const char* mode = PERLIN_ENV("PERLIN_GPU_GREEDY");
+        const bool useGreedy = mode ? std::string_view(mode) == "1"
+                                    : caps.adapter.type == adapter_type::discrete &&
+                                          caps.adapter.dedicated_vram >= (8ull << 30);
+        if (allowVendor && queueSafe && useGreedy && caps.features.compute_dispatch &&
+            caps.features.gpu_queue_waits) {
+            auto planner = std::make_unique<GreedyCompute>();
+            if (secondary && planner->Init(secondary->Device(), library, true)) {
+                greedy = std::move(planner);
+                Log("gpu", "Greedy terrain compute on second adapter {}", secondary->Adapter().name);
+            } else {
+                if (secondary)
+                    planner = std::make_unique<GreedyCompute>();
+                if (planner->Init(*device, library)) {
+                    greedy = std::move(planner);
+                    Log("gpu", "Asynchronous terrain rectangle planning enabled");
+                }
+
+            }
+        }
         surfaceResize.Complete({std::max(1u, s.width), std::max(1u, s.height)}, true);
         return true;
     }
@@ -436,12 +495,19 @@ namespace perlin::gpu {
     }
 
     void Gpu::Shutdown() {
-        if (!device)
+        greedy.reset();
+        secondary.reset();
+        if (!device) {
+            latency.Shutdown();
+            instance.reset();
+            latency.Release();
             return;
+        }
         // A pending, unsubmitted list cannot outlive the device. Frame-start
         // normally consumes it before any frame graphics work is recorded.
         deferredTerrainCompute = nullptr;
         device->wait_idle();
+        latency.Shutdown();
 #if defined(__ANDROID__)
         if (swapCompletion)
             device->destroy(swapCompletion);
@@ -463,6 +529,15 @@ namespace perlin::gpu {
         transferValue = transferReleaseValue = 0;
         freshBuffers.clear();
         DestroyScatterPipeline();
+        if (expand.pipeline)
+            device->destroy(expand.pipeline);
+        if (expand.layout)
+            device->destroy(expand.layout);
+        if (expand.bindLayout)
+            device->destroy(expand.bindLayout);
+        if (expand.shader)
+            device->destroy(expand.shader);
+        expand = {};
         ClearPipelines();
         for (auto& [set, cached] : textureGroups)
             device->destroy(cached.group);
@@ -512,6 +587,7 @@ namespace perlin::gpu {
         device->wait_idle();
         device.reset();
         instance.reset();
+        latency.Release();
         textureStates.Clear();
         bufferStates.clear();
         decltype(pendingBytes)().swap(pendingBytes);

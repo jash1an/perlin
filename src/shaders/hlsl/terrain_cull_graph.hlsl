@@ -3,6 +3,20 @@
 // just their own section records. compiled with dxc -T lib_6_8; bindings match the compute pipeline layout so the
 // graph shares its bind group, records and outputs. keep the record logic in step with terrain_cull.slang
 
+struct TerrainWire
+{
+    float minY;
+    float maxY;
+    uint first;
+    uint bucket;
+    uint faces[7];
+    uint flags;
+    int chunkX;
+    int chunkZ;
+    float side;
+    uint cave;
+};
+
 struct SectionRecord
 {
     float minX;
@@ -20,6 +34,28 @@ struct SectionRecord
     uint caveSlot;
     uint caveBit;
 };
+
+SectionRecord unpackSection(TerrainWire w)
+{
+    SectionRecord r;
+    r.chunkX = w.chunkX;
+    r.chunkZ = w.chunkZ;
+    r.minX = float(w.chunkX) * w.side;
+    r.minZ = float(w.chunkZ) * w.side;
+    r.maxX = r.minX + w.side;
+    r.maxZ = r.minZ + w.side;
+    r.minY = w.minY;
+    r.maxY = w.maxY;
+    r.first = w.first;
+    r.bucket = w.bucket;
+    [unroll] for (uint k = 0; k < 7; ++k)
+        r.faces[k] = w.faces[k];
+    r.flags = w.flags;
+    r.caveSlot = w.cave == 0xffffffffu ? 0xffffffffu : w.cave >> 5u;
+    r.caveBit = w.cave & 31u;
+    return r;
+}
+
 
 struct ChunkRow
 {
@@ -66,7 +102,7 @@ struct PushData
     float4 shadowPlanes[6];
 };
 
-StructuredBuffer<SectionRecord> records : register(t0, space0);
+StructuredBuffer<TerrainWire> records : register(t0, space0);
 StructuredBuffer<uint2> buckets : register(t1, space0);
 StructuredBuffer<uint> caveBits : register(t2, space0);
 RWStructuredBuffer<uint> visibility : register(u3, space0);
@@ -301,7 +337,7 @@ void sections(DispatchNodeInputRecord<SectionBatch> input, uint tid : SV_Dispatc
     uint i = batch.first + tid;
     if (push.mode == 1u && visibility[i] == 0u)
         return;
-    SectionRecord r = records[i];
+    SectionRecord r = unpackSection(records[i]);
     if (r.bucket == 0xFFFFFFFFu)
         return;
     if ((params.options & kOptCave) != 0u && r.caveSlot != 0xFFFFFFFFu && r.caveBit < 32u &&

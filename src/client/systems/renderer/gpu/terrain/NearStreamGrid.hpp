@@ -21,6 +21,7 @@ namespace perlin::gpu {
             };
             std::vector<Total> totals;
             bool finite = true;
+            float magnitude = 0;
 
             // Populated only for counted draws on drivers that benefit from
             // a tight upper bound. Compaction never changes a run's count.
@@ -48,12 +49,14 @@ namespace perlin::gpu {
                 for (int i = 0; i < 3; ++i) {
                     lo[i] = blocks.empty() ? b.lo[i] : std::min(lo[i], b.lo[i]);
                     hi[i] = blocks.empty() ? b.hi[i] : std::max(hi[i], b.hi[i]);
+                    magnitude = std::max(magnitude, std::max(std::abs(lo[i]), std::abs(hi[i])));
                 }
                 blocks.push_back(&b);
             }
         };
         std::unordered_map<uint64_t, Cell> cells;
         Cell spanning;
+        uint64_t revision = 0;
         std::vector<uint32_t> counts;
         // Only edited buckets need new unions after a streaming frame. A slot
         // on each run makes deletion independent of the bucket population.
@@ -143,7 +146,11 @@ namespace perlin::gpu {
         }
 
     public:
+        uint64_t Revision() const {
+            return revision;
+        }
         void Clear() {
+            ++revision;
             cells.clear();
             spanning = {};
             counts.clear();
@@ -152,6 +159,7 @@ namespace perlin::gpu {
         void Add(Block& b) {
             if (!b.size)
                 return;
+            ++revision;
             (Local(b) ? cells[Id(b)] : spanning).Add(b);
             for (uint32_t i = 0; i < b.runs.size(); ++i) {
                 auto& r = b.runs[i];
@@ -174,6 +182,7 @@ namespace perlin::gpu {
         void Remove(const Block& b) {
             if (!b.size)
                 return;
+            ++revision;
             const bool local = Local(b);
             auto& cell = local ? cells.at(Id(b)) : spanning;
             cell.totals.clear();

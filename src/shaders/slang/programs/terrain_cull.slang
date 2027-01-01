@@ -1,4 +1,18 @@
 
+struct TerrainWire
+{
+    float minY;
+    float maxY;
+    uint first;
+    uint bucket;
+    uint faces[7];
+    uint flags;
+    int chunkX;
+    int chunkZ;
+    float side;
+    uint cave;
+};
+
 struct SectionRecord
 {
     float minX;
@@ -17,6 +31,28 @@ struct SectionRecord
     uint caveBit;
 };
 
+SectionRecord unpackSection(TerrainWire w)
+{
+    SectionRecord r;
+    r.chunkX = w.chunkX;
+    r.chunkZ = w.chunkZ;
+    r.minX = float(w.chunkX) * w.side;
+    r.minZ = float(w.chunkZ) * w.side;
+    r.maxX = r.minX + w.side;
+    r.maxZ = r.minZ + w.side;
+    r.minY = w.minY;
+    r.maxY = w.maxY;
+    r.first = w.first;
+    r.bucket = w.bucket;
+    [unroll] for (uint k = 0; k < 7; ++k)
+        r.faces[k] = w.faces[k];
+    r.flags = w.flags;
+    r.caveSlot = w.cave == 0xffffffffu ? 0xffffffffu : w.cave >> 5u;
+    r.caveBit = w.cave & 31u;
+    return r;
+}
+
+
 struct CullParams
 {
     float4 planes[6];
@@ -33,7 +69,7 @@ struct CullParams
     uint4 hizOffsets[4];
 };
 
-[[vk::binding(0, 0)]] StructuredBuffer<SectionRecord> records : register(t0, space0);
+[[vk::binding(0, 0)]] StructuredBuffer<TerrainWire> records : register(t0, space0);
 [[vk::binding(1, 0)]] StructuredBuffer<uint2> buckets : register(t1, space0);
 [[vk::binding(2, 0)]] StructuredBuffer<uint> caveBits : register(t2, space0);
 [[vk::binding(3, 0)]] RWStructuredBuffer<uint> visibility : register(u3, space0);
@@ -44,11 +80,9 @@ struct CullParams
 [[vk::binding(8, 0)]] ConstantBuffer<CullParams> params : register(b8, space0);
 struct TerrainTile
 {
-    float minX, minY, minZ;
-    uint live;
-    float maxX, maxY, maxZ;
-    uint bounded;
-    uint reserved0, reserved1, reserved2, reserved3;
+    uint4 x;
+    uint4 z;
+    uint4 y;
 };
 [[vk::binding(9, 0)]] StructuredBuffer<TerrainTile> tiles : register(t9, space0);
 [[vk::binding(10, 0)]] RWStructuredBuffer<uint> commandsShadow : register(u10, space0);
@@ -81,6 +115,33 @@ static const uint kOptPackedCorners = 256u;
 static const uint kEarlyAccepted = 1u;
 static const uint kEarlyRejected = 3u;
 static const uint kLocalIndexCount = 98298u;
+
+struct TileBounds
+{
+    float3 lo;
+    float3 hi;
+    bool live;
+    bool bounded;
+};
+
+TileBounds selectTile(uint i)
+{
+    TerrainTile tile = tiles[i >> 5u];
+    uint group = (i >> 3u) & 3u;
+    uint y = tile.y[group];
+    uint2 xz = uint2(tile.x[group], tile.z[group]);
+    int2 origin = int2(xz & 0x03ffffffu) - 33554432;
+    int2 extent = int2(xz >> 26u) * 8;
+    // Add the outward-rounded extent in integer space. At the world
+    // border converting the origin to float first can lose a block.
+    int2 end = origin + extent;
+    TileBounds result;
+    result.live = (y & (1u << (24u + (i & 7u)))) != 0u;
+    result.bounded = all(extent > 0);
+    result.lo = float3(origin.x, int(y & 4095u) - 2048, origin.y);
+    result.hi = float3(end.x, int((y >> 12u) & 4095u) - 2048, end.y);
+    return result;
+}
 
 bool insideBounds(float3 lo, float3 hi)
 {
@@ -124,6 +185,53 @@ float4 toClip(float3 p)
     float4 v = float4(p, 1.0f);
     return float4(dot(params.clipRow[0], v), dot(params.clipRow[1], v), dot(params.clipRow[2], v),
                   dot(params.clipRow[3], v));
+}
+
+// A failed coarse sample may only see sky outside the projected box.
+// Test its intersecting children, never the sparse base mip.
+bool coveredChild(uint at, uint level, int x, int y, int2 p0, int2 p1, float nearest)
+{
+    if (nearest < hiz[at])
+        return true;
+    if (level < 2u || (params.options & 512u) == 0u)
+        return false;
+    uint child = level - 1u;
+    int2 origin = int2(x, y) * 2;
+    int2 lo = max(origin, p0 >> int(level));
+    int2 hi = min(origin + 1, p1 >> int(level));
+    if (all(lo == origin) && all(hi == origin + 1))
+        return false;
+    uint stride = ((params.depthWidth - 1u) >> level) + 1u;
+    uint offset = params.hizOffsets[child >> 2u][child & 3u];
+    for (int cy = lo.y; cy <= hi.y; ++cy)
+        for (int cx = lo.x; cx <= hi.x; ++cx)
+            if (!(nearest < hiz[offset + uint(cy) * stride + uint(cx)]))
+                return false;
+    return true;
+}
+
+// A failed coarse sample may only see sky outside the projected box.
+// Test its intersecting children, never the sparse base mip.
+bool coveredCell(uint at, uint level, int x, int y, int2 p0, int2 p1, float nearest)
+{
+    if (nearest < hiz[at])
+        return true;
+    if (level < 2u || (params.options & 512u) == 0u)
+        return false;
+    uint child = level - 1u;
+    int2 origin = int2(x, y) * 2;
+    int2 lo = max(origin, p0 >> int(level));
+    int2 hi = min(origin + 1, p1 >> int(level));
+    // Touching all four children can still leave uncovered grandchildren.
+    if (all(p0 <= (origin << int(level))) && all(p1 >= (((origin + 2) << int(level)) - 1)))
+        return false;
+    uint stride = ((params.depthWidth - 1u) >> level) + 1u;
+    uint offset = params.hizOffsets[child >> 2u][child & 3u];
+    for (int cy = lo.y; cy <= hi.y; ++cy)
+        for (int cx = lo.x; cx <= hi.x; ++cx)
+            if (!coveredChild(offset + uint(cy) * stride + uint(cx), child, cx, cy, p0, p1, nearest))
+                return false;
+    return true;
 }
 
 bool occluded(SectionRecord r)
@@ -198,21 +306,21 @@ bool occluded(SectionRecord r)
     // two texels on each axis. Keep each access conditional at odd edges.
     if (x1 - x0 <= 1 && y1 - y0 <= 1)
     {
-        if (!(nearest < hiz[at])) return false;
+        if (!coveredCell(at, level, x0, y0, p0, p1, nearest)) return false;
         if (x1 != x0)
-            if (!(nearest < hiz[at + 1u])) return false;
+            if (!coveredCell(at + 1u, level, x1, y0, p0, p1, nearest)) return false;
         if (y1 == y0) return true;
         at += w;
-        if (!(nearest < hiz[at])) return false;
+        if (!coveredCell(at, level, x0, y1, p0, p1, nearest)) return false;
         if (x1 != x0)
-            if (!(nearest < hiz[at + 1u])) return false;
+            if (!coveredCell(at + 1u, level, x1, y1, p0, p1, nearest)) return false;
         return true;
     }
     // A finer test or capped pyramid may leave a larger footprint. Cover it completely.
     for (int y = y0; y <= y1; ++y)
     {
         for (int x = x0; x <= x1; ++x)
-            if (!(nearest < hiz[at + uint(x - x0)])) return false;
+            if (!coveredCell(at + uint(x - x0), level, x, y, p0, p1, nearest)) return false;
         at += w;
     }
     return true;
@@ -425,13 +533,12 @@ void csMain(uint3 id : SV_DispatchThreadID)
         // record index and the light frustum, never the camera history.
         if ((params.options & 64u) != 0u)
         {
-            TerrainTile tile = tiles[i >> 5u];
-            if ((tile.live & (1u << (i & 31u))) == 0u ||
-                (tile.bounded != 0u && !insideShadow(float3(tile.minX,tile.minY,tile.minZ),
-                                                      float3(tile.maxX,tile.maxY,tile.maxZ))))
+            TileBounds tile = selectTile(i);
+            if (!tile.live ||
+                (tile.bounded && !insideShadow(tile.lo, tile.hi)))
                 return;
         }
-        SectionRecord sr = records[i];
+        SectionRecord sr = unpackSection(records[i]);
         if (sr.bucket != 0xFFFFFFFFu && insideShadow(float3(sr.minX,sr.minY,sr.minZ),
                                                        float3(sr.maxX,sr.maxY,sr.maxZ)))
             emitShadow(sr);
@@ -440,7 +547,7 @@ void csMain(uint3 id : SV_DispatchThreadID)
     if (i >= params.recordCount)
         return;
     // The early occlusion pass only emits previously visible sections.
-    // Read the compact history first, before fetching an 80-byte record
+    // Read the compact history first, before fetching a 64-byte record
     // or testing its radius, cave visibility and frustum.
     uint previous = 0u;
     if (push.mode == 1u)
@@ -470,10 +577,9 @@ void csMain(uint3 id : SV_DispatchThreadID)
     // for survivors and clear history exactly as the scalar late pass does.
     if ((params.options & 64u) != 0u && was != kEarlyAccepted)
     {
-        TerrainTile tile = tiles[i >> 5u];
-        if ((tile.live & (1u << (i & 31u))) == 0u ||
-            (tile.bounded != 0u && !insideBounds(float3(tile.minX,tile.minY,tile.minZ),
-                                                 float3(tile.maxX,tile.maxY,tile.maxZ))))
+        TileBounds tile = selectTile(i);
+        if (!tile.live ||
+            (tile.bounded && !insideBounds(tile.lo, tile.hi)))
         {
             // With reuse, an unmarked late candidate already holds zero.
             if (push.mode == 2u && !reuseCoarse)
@@ -483,7 +589,7 @@ void csMain(uint3 id : SV_DispatchThreadID)
             return;
         }
     }
-    SectionRecord r = records[i];
+    SectionRecord r = unpackSection(records[i]);
     bool alive = true;
     if (!(push.mode == 2u && reuseCoarse && was == kEarlyAccepted))
         alive = survivesCoarse(r);

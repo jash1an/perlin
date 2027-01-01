@@ -1,7 +1,10 @@
 #include "util/GamePerformance.hpp"
+#include "util/Env.hpp"
+#include <string_view>
 
 #include <algorithm>
 #include <atomic>
+#include <vector>
 #include <cerrno>
 #include <cstdio>
 #include <cstdint>
@@ -128,7 +131,97 @@ namespace perlin::performance {
         } processPolicy;
 #endif
 
+#if defined(_WIN32) && !defined(PERLIN_UWP) && defined(_WIN32_WINNT) && _WIN32_WINNT >= 0x0A00
+#define PERLIN_CPU_SETS 1
+        struct CpuSelection {
+            std::vector<ULONG> selected;
+
+            void Enter() {
+                if (RequestedMode() != Mode::High)
+                    return;
+                ULONG count = 0;
+                if (!GetThreadSelectedCpuSets(GetCurrentThread(), nullptr, 0, &count) || count ||
+                    !GetProcessDefaultCpuSets(GetCurrentProcess(), nullptr, 0, &count) || count)
+                    return;
+                ULONG size = 0;
+                GetSystemCpuSetInformation(nullptr, 0, &size, GetCurrentProcess(), 0);
+                if (!size)
+                    return;
+                std::vector<unsigned char> bytes(size);
+                if (!GetSystemCpuSetInformation(reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(bytes.data()),
+                                                size, &size, GetCurrentProcess(), 0))
+                    return;
+                unsigned fastest = 0, slowest = 256;
+                std::vector<ULONG> ids;
+                // Keep the foreground simulation and submission threads on a
+                // common last-level cache when requested on a multi-CCD host.
+                const char* option = PERLIN_ENV("PERLIN_SHARED_L3");
+                const bool shared = option && std::string_view(option) == "1";
+                struct Cluster {
+                    unsigned key;
+                    std::vector<ULONG> threads;
+                };
+                std::vector<Cluster> clusters;
+                for (ULONG offset = 0; offset < size;) {
+                    auto* info = reinterpret_cast<const SYSTEM_CPU_SET_INFORMATION*>(bytes.data() + offset);
+                    if (!info->Size || info->Size > size - offset)
+                        return;
+                    offset += info->Size;
+                    if (info->Type != CpuSetInformation)
+                        continue;
+                    const auto& c = info->CpuSet;
+                    if (c.Parked || (c.Allocated && !c.AllocatedToTargetProcess))
+                        continue;
+                    if (shared) {
+                        const unsigned key = (unsigned(c.Group) << 8) | c.LastLevelCacheIndex;
+                        auto it = std::find_if(clusters.begin(), clusters.end(),
+                                               [key](const Cluster& v) { return v.key == key; });
+                        if (it == clusters.end())
+                            clusters.push_back({key, {c.Id}});
+                        else
+                            it->threads.push_back(c.Id);
+                    }
+                    slowest = std::min(slowest, unsigned(c.EfficiencyClass));
+                    if (c.EfficiencyClass > fastest) {
+                        ids.clear();
+                        fastest = c.EfficiencyClass;
+                    }
+                    if (c.EfficiencyClass == fastest)
+                        ids.push_back(c.Id);
+                }
+                if (fastest == slowest && clusters.size() > 1) {
+                    const auto best = std::max_element(clusters.begin(), clusters.end(),
+                        [](const Cluster& a, const Cluster& b) { return a.threads.size() < b.threads.size(); });
+                    if (best->threads.size() >= 4)
+                        ids = best->threads;
+                    else
+                        return;
+                } else if (fastest == slowest) {
+                    return;
+                }
+                if (ids.size() >= 2 &&
+                    SetThreadSelectedCpuSets(GetCurrentThread(), ids.data(), static_cast<ULONG>(ids.size())))
+                    selected.swap(ids);
+            }
+
+            void Leave() {
+                if (selected.empty())
+                    return;
+                std::vector<ULONG> current(selected.size());
+                ULONG count = 0;
+                if (GetThreadSelectedCpuSets(GetCurrentThread(), current.data(),
+                                             static_cast<ULONG>(current.size()), &count) &&
+                    count == selected.size() && current == selected)
+                    SetThreadSelectedCpuSets(GetCurrentThread(), nullptr, 0);
+                selected.clear();
+            }
+        };
+#endif
+
         struct ThreadPolicy {
+#ifdef PERLIN_CPU_SETS
+            CpuSelection cpus;
+#endif
             bool active = false, changed = false;
 #if defined(_WIN32)
             int original = THREAD_PRIORITY_ERROR_RETURN, applied = THREAD_PRIORITY_NORMAL;
@@ -142,6 +235,9 @@ namespace perlin::performance {
 #endif
             void Enter() {
 #if defined(_WIN32)
+#ifdef PERLIN_CPU_SETS
+                cpus.Enter();
+#endif
                 HANDLE thread = GetCurrentThread();
                 original = GetThreadPriority(thread);
                 // High class already has a base priority of 13. Do not make busy
@@ -182,6 +278,9 @@ namespace perlin::performance {
 #endif
             }
             void Leave() {
+#ifdef PERLIN_CPU_SETS
+                cpus.Leave();
+#endif
                 if (changed) {
 #if defined(_WIN32)
                     if (GetThreadPriority(GetCurrentThread()) == applied &&

@@ -23,6 +23,7 @@ namespace perlin::gpu {
         bool canTime;
         bool comparable;
         bool shadowCasters;
+        std::size_t cpuLimit = kCpuTerrainSections;
     };
 
     struct TerrainPlan {
@@ -34,7 +35,7 @@ namespace perlin::gpu {
     [[nodiscard]] constexpr TerrainPlan planTerrain(TerrainPaths paths, TerrainWork work) noexcept {
         const auto preferred = paths.preferred();
         const bool cpu = !work.shadowCasters &&
-                         PreferCpuCull(work.sections, CpuTerrainLimit(work.previousCpu), work.forceGpu);
+                         PreferCpuCull(work.sections, CpuTerrainLimit(work.previousCpu, work.cpuLimit), work.forceGpu);
         // Sampling a fallback as the requested GPU path would train the wrong workload.
         const bool measure = preferred != TerrainPath::Cpu && !work.forceGpu && !work.shadowCasters &&
                              work.canTime && work.comparable &&

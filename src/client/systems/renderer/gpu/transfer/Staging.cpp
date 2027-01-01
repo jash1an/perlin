@@ -236,6 +236,40 @@ namespace perlin::gpu {
             std::memcpy(out, data, bytes);
     }
 
+    void* Gpu::StageTerrain(const Arena& arena, uint64_t offset, uint64_t bytes) {
+        const auto stride = arena.ElementBytes();
+        const auto buffer = arena.Buffer();
+        // Encode only large streaming batches. Preserve the ring fast path
+        // for edits and for drivers without raw storage buffer support.
+        if (!buffer || bytes < (128u << 10) || bytes > (64u << 20) ||
+            (stride != 20 && stride != 24 && stride != 28 && stride != 48) ||
+            bytes % (4 * stride) || !PrepareQuadExpansion())
+            return StageBuffer(arena, offset, bytes);
+        const uint64_t at = AlignUp(pendingBytes.size(), 16);
+        pendingBytes.resize(at + bytes);
+        TrackPendingPeak();
+        driverWork.AddUpload(bytes);
+        bufferWrites.push_back({buffer, arena.BarrierState(), offset, bytes, at, {}, false, stride});
+        return pendingBytes.data() + at;
+    }
+
+    bool Gpu::StageZero(buffer_handle buffer, state resting, uint64_t offset, uint64_t bytes) {
+        if (!buffer || !bytes)
+            return false;
+        if ((Api() == api::vulkan || Api() == api::d3d12) && !((offset | bytes) & 3)) {
+            // Keep fills in graphics upload order, including any other
+            // writes to this resource during the same flush.
+            freshBuffers.erase(buffer.value);
+            bufferWrites.push_back({buffer, resting, offset, bytes, 0, {}, true});
+            return true;
+        }
+        void* dest = StageBuffer(buffer, resting, offset, bytes);
+        if (!dest)
+            return false;
+        std::memset(dest, 0, static_cast<size_t>(bytes));
+        return true;
+    }
+
     void* Gpu::StageBuffer(buffer_handle buffer, state resting, uint64_t byteOffset, uint64_t bytes) {
         if (!bytes || !buffer)
             return nullptr;
@@ -726,7 +760,7 @@ namespace perlin::gpu {
     }
 
     std::span<command_list* const> Gpu::RecordGraphicsJobs(std::span<const recording_job> jobs) {
-        if (!settings.parallelSceneRecording || jobs.size() < 2)
+        if (!settings.parallelSceneRecording || jobs.empty())
             return {};
         if (!uploadRecorder)
             uploadRecorder = std::make_unique<parallel_recorder>(settings.recordingWorkers);

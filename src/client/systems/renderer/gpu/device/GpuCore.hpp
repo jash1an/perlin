@@ -1,4 +1,7 @@
 #pragma once
+#include "client/systems/renderer/gpu/device/GreedyCompute.hpp"
+#include "client/systems/renderer/gpu/device/FrameLatency.hpp"
+#include "client/systems/renderer/gpu/device/SecondaryProbe.hpp"
 #include "client/systems/renderer/gpu/device/RecentMaterialGroups.hpp"
 #include <functional>
 #include <algorithm>
@@ -235,6 +238,7 @@ namespace perlin::gpu {
         uint32_t recordingWorkers = 3;
         bool asyncTerrainCompute = true;
         bool indexedAtlas = true;
+        bool reflex = false;
     };
 
     class Gpu {
@@ -263,6 +267,9 @@ namespace perlin::gpu {
         }
         conduit::swapchain* Chain() {
             return swapchain.get();
+        }
+        SecondaryProbe* ProbeAdapter() {
+            return secondary && secondary->Healthy() ? secondary.get() : nullptr;
         }
         const conduit::shader_library& Library() const {
             return library;
@@ -397,6 +404,8 @@ namespace perlin::gpu {
         }
         void WriteBuffer(conduit::buffer_handle buffer, conduit::state resting, uint64_t byteOffset,
                          const void* data, uint64_t bytes);
+        void* StageTerrain(const Arena& arena, uint64_t offset, uint64_t bytes);
+        bool StageZero(conduit::buffer_handle buffer, conduit::state resting, uint64_t offset, uint64_t bytes);
         void* StageBuffer(conduit::buffer_handle buffer, conduit::state resting, uint64_t byteOffset,
                           uint64_t bytes);
         void* StageBuffer(const Arena& arena, uint64_t byteOffset, uint64_t bytes) {
@@ -517,6 +526,8 @@ namespace perlin::gpu {
             conduit::state state;
             uint64_t offset, bytes, source;
             conduit::buffer_handle staged{};
+            bool zero = false;
+            uint32_t quadStride = 0;
         };
 
         bool RecreateSurface(uint32_t width, uint32_t height);
@@ -529,8 +540,11 @@ namespace perlin::gpu {
         bool BuildLayouts();
 
         GpuSettings settings;
+        FrameLatency latency;
         std::unique_ptr<conduit::instance> instance;
         std::unique_ptr<conduit::device> device;
+        std::unique_ptr<SecondaryProbe> secondary;
+        std::unique_ptr<GreedyCompute> greedy;
         // The retired swapchain retains its surface until it has been destroyed.
         std::shared_ptr<void> swapchainLifetime;
         std::unique_ptr<conduit::swapchain> swapchain;
@@ -626,7 +640,9 @@ namespace perlin::gpu {
             conduit::pipeline_layout_handle layout;
             conduit::pipeline_handle pipeline;
             int supported = -1; // -1 unknown, 0 no, 1 yes
-        } scatter;
+        } scatter, expand;
+        bool PrepareQuadExpansion();
+        void RecordQuadExpansion(conduit::command_list& list);
         bool ScatterSupported();
         void DestroyScatterPipeline();
         void DemoteScatter(uint32_t texture);

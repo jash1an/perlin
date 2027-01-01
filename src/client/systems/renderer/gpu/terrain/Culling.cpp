@@ -1,3 +1,4 @@
+#include "client/systems/renderer/gpu/device/IndirectPolicy.hpp"
 #include "client/systems/renderer/gpu/terrain/TerrainTiles.hpp"
 #include "client/systems/renderer/gpu/terrain/Buffers.hpp"
 #include "world/level/chunk/ViewDistance.hpp"
@@ -62,7 +63,8 @@ namespace perlin::gpu {
     }
 
     void GpuTerrain::UploadChunkTable() {
-        static thread_local std::vector<ChunkRow> rows;
+        using Row = std::array<uint32_t, 12>;
+        static thread_local std::vector<Row> rows;
         rows.clear();
         rows.reserve(entries.size());
         for (const auto& [key, e] : entries) {
@@ -81,7 +83,7 @@ namespace perlin::gpu {
             row.maxZ = first.maxZ;
             row.minY = e.lo[1];
             row.maxY = e.hi[1];
-            rows.push_back(row);
+            rows.push_back(std::bit_cast<Row>(row));
         }
         if (rows.size() > chunkTableCapacity) {
             uint32_t size = chunkTableCapacity;
@@ -92,12 +94,16 @@ namespace perlin::gpu {
                                     conduit::buffer_usage::storage | conduit::buffer_usage::copy_dst,
                                     sizeof(ChunkRow), "terrain chunk table");
             chunkTableCapacity = size;
+            previousChunks.clear();
             groupsDirty = true;
         }
         chunkRows = static_cast<uint32_t>(rows.size());
-        if (!rows.empty())
-            gpu->WriteBuffer(chunkTable, conduit::state::shader_read_other, 0, rows.data(),
-                             rows.size() * sizeof(ChunkRow));
+        submission::DirtySpans(std::span<const Row>(rows), std::span<const Row>(previousChunks), 0,
+            [&](size_t start, size_t count) {
+                gpu->WriteBuffer(chunkTable, conduit::state::shader_read_other, start * sizeof(Row),
+                                 rows.data() + start, count * sizeof(Row));
+            });
+        previousChunks.swap(rows);
         chunkTableDirty = false;
     }
 
@@ -122,6 +128,7 @@ namespace perlin::gpu {
         if (!ready)
             return false;
         const auto api = gpu->Api();
+        const auto policy = IndirectPolicy(gpu->Caps().adapter);
         // Native Vulkan and DX12 support signed baseVertex in indirect draws.
         // The null backend uses the same layout for integration tests.
         localIndices =
@@ -155,11 +162,13 @@ namespace perlin::gpu {
         // Normal compute and work graphs never consume binding 9 together.
         static const bool allowTiles = !PERLIN_ENV("PERLIN_NO_TERRAIN_TILES");
         const bool useTiles =
-            allowTiles && !graphPipeline && highWater >= 4096 &&
+            allowTiles && !graphPipeline && highWater >= policy.tile_records &&
             (api == conduit::api::d3d12 || api == conduit::api::vulkan || api == conduit::api::none);
         const uint32_t tiles = (highWater + 31) / 32;
         if (!useTiles)
             tilesValid = false;
+        if (!tilesValid)
+            previousTiles.clear();
         if (useTiles && tiles > chunkTableCapacity) {
             tilesValid = false;
             const uint32_t size = (recordCapacity + 31) / 32;
@@ -173,20 +182,43 @@ namespace perlin::gpu {
                 groupsDirty = true;
             }
         }
+        uint32_t nextTile = 0;
         auto uploadTiles = [&](uint32_t first, uint32_t end) {
-            const uint32_t begin = first / 32;
+            using Row = std::array<uint32_t, 12>;
+            // Ranges are sorted. Build each affected tile once from the
+            // final CPU mirror, even when several edits share it.
+            const uint32_t begin = std::max(first / 32, nextTile);
             const uint32_t stop = (end + 31) / 32;
-            auto* dest = static_cast<std::byte*>(gpu->StageBuffer(
-                chunkTable, conduit::state::shader_read_other, uint64_t{begin} * sizeof(TerrainTile),
-                uint64_t{stop - begin} * sizeof(TerrainTile)));
-            if (!dest)
-                return false;
+            if (begin >= stop)
+                return true;
+            nextTile = stop;
+            const auto known = tilesValid ? previousTiles.size() : 0;
+            if (previousTiles.size() < stop)
+                previousTiles.resize(stop);
             const std::span<const Record> all(mirror.data(), highWater);
+            const auto send = [&](unsigned from, unsigned to) {
+                if (from == to)
+                    return true;
+                auto* dest = gpu->StageBuffer(chunkTable, conduit::state::shader_read_other,
+                                              uint64_t{from} * sizeof(Row), uint64_t{to - from} * sizeof(Row));
+                if (!dest)
+                    return false;
+                std::memcpy(dest, previousTiles.data() + from, size_t{to - from} * sizeof(Row));
+                return true;
+            };
+            unsigned start = begin;
             for (uint32_t i = begin; i < stop; ++i) {
                 const auto tile = BuildTerrainTile(all.subspan(i * 32, std::min(32u, highWater - i * 32)));
-                std::memcpy(dest + (i - begin) * sizeof(tile), &tile, sizeof(tile));
+                const auto row = std::bit_cast<Row>(tile);
+                if (i < known && previousTiles[i] == row) {
+                    if (!send(start, i))
+                        return false;
+                    start = i + 1;
+                } else {
+                    previousTiles[i] = row;
+                }
             }
-            return true;
+            return send(start, stop);
         };
         const bool rebuildTiles = useTiles && !tilesValid && tiles <= chunkTableCapacity;
         auto upload = [&](uint32_t first, uint32_t end) {
@@ -202,7 +234,8 @@ namespace perlin::gpu {
             uint32_t from = dirtyRanges[0].first, to = from + dirtyRanges[0].second;
             for (size_t i = 1; i < dirtyRanges.size(); i++) {
                 const uint32_t a = dirtyRanges[i].first, b = a + dirtyRanges[i].second;
-                if (a <= to + 64) {
+                // Do not send the unmodified records between edits.
+                if (a <= to) {
                     to = std::max(to, b);
                     continue;
                 }
@@ -215,8 +248,10 @@ namespace perlin::gpu {
                 upload(from, std::min(to, highWater));
             dirtyRanges.clear();
         }
-        if (rebuildTiles)
+        if (rebuildTiles) {
+            previousTiles.clear();
             tilesValid = uploadTiles(0, highWater);
+        }
         const uint32_t hardwareLimit = gpu->Caps().limits.max_indirect_draw_count;
         if (layoutDirty || static_cast<uint32_t>(meshes->Pages() * kLayers.size()) != bucketCount ||
             bucketNeed.size() != bucketCount) {
@@ -249,7 +284,19 @@ namespace perlin::gpu {
         const bool probeDiscrete = !in.adaptiveOcclusion && (in.probeOcclusion || in.measureOcclusion) &&
                                    liveRecords <= 2048 &&
                                    (api == conduit::api::vulkan || api == conduit::api::d3d12);
-        const bool probe = in.adaptiveOcclusion || probeDiscrete;
+        auto* secondary = gpu->ProbeAdapter();
+        const auto estimate = secondary ? secondary->Poll() : std::optional<uint64_t>{};
+        const bool remote = secondary && secondary->Healthy() && (in.adaptiveOcclusion || in.probeOcclusion) &&
+                            highWater && in.occlusion;
+        if (remote && estimate)
+            candidateIndices = *estimate;
+        if (remote != usingSecondaryProbe) {
+            occlusionProbe.Reset();
+            usingSecondaryProbe = remote;
+            if (remote)
+                candidateIndices = uint64_t{liveRecords} * 96;
+        }
+        const bool probe = in.adaptiveOcclusion || probeDiscrete || remote;
         if (probe && in.occlusion) {
             TerrainProbeKey key;
             std::memcpy(key.planes.data(), in.frustum.planes, sizeof(in.frustum.planes));
@@ -259,8 +306,20 @@ namespace perlin::gpu {
             key.radius = in.cullRadius;
             key.faces = in.faceCull;
             key.cave = in.caveCulling;
-            if (occlusionProbe.NeedsProbe(key))
-                candidateIndices = RunReference(in, in.faceCull, false).indices;
+            if (occlusionProbe.NeedsProbe(key)) {
+                if (remote) {
+                    SecondaryProbe::Params params{};
+                    std::memcpy(params.planes, in.frustum.planes, sizeof(params.planes));
+                    std::copy_n(in.camera, 3, params.camera);
+                    params.camera[3] = in.faceCull ? kFaceMargin : -1.0f;
+                    params.center[0] = static_cast<int32_t>(std::floor(in.camera[0] / 16.0f));
+                    params.center[1] = static_cast<int32_t>(std::floor(in.camera[2] / 16.0f));
+                    params.radius = in.cullRadius;
+                    secondary->Submit(std::span<const Record>(mirror.data(), highWater), params);
+                } else {
+                    candidateIndices = RunReference(in, in.faceCull, false).indices;
+                }
+            }
         } else
             occlusionProbe.Reset();
         const bool worthwhile =
@@ -298,7 +357,7 @@ namespace perlin::gpu {
         occlusionActive = occluding;
         // One extra counted draw per occupied solid page is worthwhile only
         // once there are enough records to create significant depth overdraw.
-        nearFirst = highWater >= 512 &&
+        nearFirst = highWater >= policy.split_records &&
                     (api == conduit::api::d3d12 || api == conduit::api::vulkan || api == conduit::api::none);
         // Rebuild bounds only when records or the bucket layout change. Keep
         // the GPU's own section tests authoritative; reject only empty streams.
@@ -356,11 +415,14 @@ namespace perlin::gpu {
         // Only regular compute guarantees that every previously visible record
         // has a fresh coarse result for the late pass.
         const bool reuseCoarse = occluding && !graphPipeline && !PERLIN_ENV("PERLIN_NO_CULL_COARSE_REUSE");
+        static const bool refineEdges = !PERLIN_ENV("PERLIN_NO_HIZ_EDGE_REFINEMENT");
+        const bool refine = occluding && policy.fuse_depth && highWater >= policy.tile_records && refineEdges;
         p.options = (in.faceCull ? kOptFaces : 0u) | (in.caveCulling ? kOptCave : 0u) |
                     (occluding ? kOptHiz : 0u) | (localIndices ? kOptLocalIndices : 0u) |
                     (nearFirst ? kOptNearFirst : 0u) | (reuseCoarse ? kOptReuseCoarse : 0u) |
                     (occluding && hizPaired ? kOptPackedCorners : 0u) |
-                    (tilesValid ? 64u : 0u) | (occluding && api == conduit::api::d3d12 ? kOptFineDepth : 0u);
+                    (tilesValid ? 64u : 0u) | (refine ? 512u : 0u) |
+                    (occluding && (api == conduit::api::d3d12 || refine) ? kOptFineDepth : 0u);
         std::memcpy(p.hizOffsets, hizOffsets.data(), sizeof(p.hizOffsets));
         static_assert(sizeof(p) == sizeof(currentCull.params));
         std::memcpy(currentCull.params.data(), &p, sizeof(p));
@@ -369,10 +431,23 @@ namespace perlin::gpu {
         currentCull.commands = commandsEarly;
         currentCull.count = counts;
         currentCull.buckets = bucketCount;
-        // Keep the mapped constants current even if a later shadow request
-        // invalidates reuse. This is just 272 bytes, not a GPU dispatch.
-        std::memcpy(paramMaps[frameSlot], &p, sizeof(p));
-        gpu->Dev().flush(paramBuffers[frameSlot], 0, sizeof(p));
+        // Each slot has a different last submitted view. Compare against
+        // cached CPU memory, never a write-combined BAR mapping.
+        auto& slot = slotConstants[frameSlot];
+        const auto& next = currentCull.params;
+        if (!slot.valid || next != slot.bytes) {
+            size_t begin = 0, end = next.size();
+            if (slot.valid) {
+                while (begin < end && !std::memcmp(slot.bytes.data() + begin, next.data() + begin, 16))
+                    begin += 16;
+                while (end > begin && !std::memcmp(slot.bytes.data() + end - 16, next.data() + end - 16, 16))
+                    end -= 16;
+            }
+            std::memcpy(paramMaps[frameSlot] + begin, next.data() + begin, end - begin);
+            gpu->Dev().flush(paramBuffers[frameSlot], begin, end - begin);
+            slot.bytes = next;
+            slot.valid = true;
+        }
         depthW = in.depthWidth;
         depthH = in.depthHeight;
 
@@ -495,13 +570,17 @@ namespace perlin::gpu {
         uint32_t sw = hizW, sh = hizH;
         for (uint32_t level = 0; level < levels;) {
             const uint32_t dw = std::max(1u, (sw + 1) / 2), dh = std::max(1u, (sh + 1) / 2);
-            const uint32_t batch = std::min(4u, levels - level);
+            const uint32_t batch = std::min(level == 0 && hizFused ? 5u : 4u, levels - level);
             // A depth gather covers 2x2 pixels. Fuse four gathers in registers before
             // exchanging data across lanes. Later batches read the regular buffer.
             const bool paired = level == 0 && hizPaired;
             HizPush push{sw, sh, dw, dh, level ? hizOffsets[level - 1] : 0u,
                          level == 0 ? (forwardDepth ? 2u : 1u) : 0u, batch, paired ? 1u : 0u, {}};
-            std::copy_n(hizOffsets.data() + level, batch, push.dstOffsets);
+            // Paired depth reads the texture directly. Its unused source
+            // offset carries the fifth destination without changing the ABI.
+            if (batch == 5)
+                push.srcOffset = hizOffsets[4];
+            std::copy_n(hizOffsets.data() + level, std::min(batch, 4u), push.dstOffsets);
             list.push_constants(&push, sizeof push);
             const uint32_t span = paired ? 16u : 8u;
             list.dispatch((dw + span - 1) / span, (dh + span - 1) / span, 1);

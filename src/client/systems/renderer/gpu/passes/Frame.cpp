@@ -1,3 +1,4 @@
+#include "client/systems/renderer/gpu/device/IndirectPolicy.hpp"
 #include "client/systems/renderer/gpu/passes/ScreenPassPolicy.hpp"
 #include "client/systems/renderer/gpu/passes/SpectatorVisibility.hpp"
 #include "client/systems/renderer/gpu/passes/DepthClearPolicy.hpp"
@@ -35,6 +36,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <conduit/scene_batch.hpp>
 #include <algorithm>
 #include <bit>
 #include <chrono>
@@ -585,8 +587,9 @@ namespace perlin {
         const bool forceGpu = gpu::ForceGpuCull(PERLIN_ENV("PERLIN_GPU_ENTITY_CULL")) ||
                               gpu::ForceGpuCull(PERLIN_ENV("PERLIN_GPU_ENTITIES"));
         const bool indirectUi = UseMultiDraw() && gpu.Caps().features.draw_indirect_first_instance;
+        const auto entityLimit = gpu::IndirectPolicy(gpu.Caps().adapter).entity_cpu;
         const bool cpuCull = cullEnabled && (CpuEntityFallback() || !indirectUi || noBatch ||
-                                             gpu::PreferCpuCull(candidates, gpu::kCpuEntityDraws, forceGpu));
+                                             gpu::PreferCpuCull(candidates, entityLimit, forceGpu));
         const bool noCull = !cullEnabled || cpuCull;
         size_t entityDrawsIn = 0;
         if (acquired) {
@@ -984,7 +987,8 @@ namespace perlin {
                 return "copy";
             return s.views.empty() ? "pass" : ViewName(s.views.front());
         };
-        std::vector<conduit::command_list*> orderedGraphics;
+        static thread_local std::vector<conduit::command_list*> orderedGraphics;
+        orderedGraphics.clear();
         if (!RecordParallelStages(shadowStages, list, orderedGraphics)) {
             for (const Stage& stage : shadowStages) {
                 features.Mark(*list, stageLabel(stage));
@@ -1048,11 +1052,21 @@ namespace perlin {
             if (haveScene && stages.size() - lastScene >= 4)
                 releaseAt = lastScene + 1;
         }
+        std::array<ScenePart, conduit::scene_batch::capacity> sceneParts{};
+        const size_t partCount = !captureWorld && !stageShots && !generate && !frame.frameGenRequested &&
+                                 !shaderHold.active && !shaderHold.requested && !editorFit &&
+                                 pendingSinks.empty() && pendingShots.empty() && !lastGpuWork.safeMode
+                                     ? PrepareSceneBatch(stages, sceneParts) : 0;
+        size_t cursor = 0;
+        if (partCount) {
+            releaseAt = stages.size();
+            orderedGraphics.reserve(orderedGraphics.size() + partCount * 2 + 1);
+        }
         const bool directMetal =
             gpu.Api() == conduit::api::metal && !plan.active && frame.renderScale == 1.0f;
         const bool androidGl = CanFuseGlesScreen();
         const bool postD3D12 = gpu.Api() == conduit::api::d3d12 && plan.active;
-        const bool fuseOverlay = passFusion && (postD3D12 || ((directMetal || androidGl) && !offscreen)) &&
+        const bool fuseOverlay = !partCount && passFusion && (postD3D12 || ((directMetal || androidGl) && !offscreen)) &&
                                  !editorFit && !frame.frameGenRequested && !generate &&
                                  !shaderHold.requested && !shaderHold.active && pendingSinks.empty() &&
                                  pendingShots.empty() && !diagnostics::Profile().enabled &&
@@ -1087,7 +1101,7 @@ namespace perlin {
             }
             // Parallelize contiguous ordinary passes only. Stop at every
             // resource-copy/occlusion/HUD hook boundary; GPU order stays exact.
-            if (!captureWorld && !stageShots && gpu.Api() == conduit::api::vulkan && gpu.Settings().parallelSceneRecording &&
+            if (!partCount && !captureWorld && !stageShots && gpu.Api() == conduit::api::vulkan && gpu.Settings().parallelSceneRecording &&
                 stage.kind == Stage::Kind::Pass) {
                 size_t end = stageIndex;
                 while (end < stages.size() && end - stageIndex < 16 &&
@@ -1146,7 +1160,23 @@ namespace perlin {
                     ResolveStageCapture(*list, screen, 1);
             }
             features.Mark(*list, stageLabel(stage));
-            if (!RecordParallelDraws(stage, list, orderedGraphics))
+            if (cursor < partCount && sceneParts[cursor].stageIndex == stageIndex) {
+                static thread_local std::vector<gpu::Gpu::TextureTransition> transitions;
+                CollectStageTransitions(stage, transitions);
+                // Dynamic rendering has no implicit external dependency when
+                // two consecutive lists load the same attachment.
+                if (gpu.Api() == conduit::api::vulkan)
+                    for (auto& t : transitions)
+                        if (t.to == conduit::state::color_target || t.to == conduit::state::depth_write)
+                            t.force = true;
+                gpu.TransitionBatch(*list, transitions);
+                orderedGraphics.push_back(list);
+                do {
+                    const auto& part = sceneParts[cursor++];
+                    orderedGraphics.push_back(part.draw);
+                    list = part.continuation;
+                } while (cursor < partCount && sceneParts[cursor].stageIndex == stageIndex);
+            } else if (partCount || !RecordParallelDraws(stage, list, orderedGraphics))
                 RunStage(*list, stage);
         }
         if (stageShots) {

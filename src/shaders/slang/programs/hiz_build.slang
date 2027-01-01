@@ -119,7 +119,15 @@ void csMain(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint lane 
     }
     if (levels <= 1u)
         return;
-    tile[lane] = d;
+    // Put the four quadrants of each reduction in separate planes.
+    // At level one each load spans 16 consecutive banks. At level two
+    // the four surviving cells also occupy consecutive banks.
+    uint x = lane & 7u, y = lane >> 3u;
+    uint slot = (x >> 2u) | ((y >> 2u) << 1u) | ((x & 2u) << 1u) |
+                ((y & 2u) << 2u) | ((x & 1u) << 4u) | ((y & 1u) << 5u);
+    // Fold odd rows into the high Y bit for conflict-free wave32
+    // writes. Even-row reduction anchors keep their original indices.
+    tile[slot ^ ((y & 1u) << 1u)] = d;
     GroupMemoryBarrierWithGroupSync();
     // Keep the 16, 4 and 1 active lanes contiguous, including on wave32.
     // Each owns a disjoint region and overwrites just its top-left slot.
@@ -129,16 +137,22 @@ void csMain(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint lane 
         if (lane < side * side)
         {
             uint2 cell = uint2(lane & (side - 1u), lane >> (3u - level));
-            uint at = (cell.y * 8u + cell.x) << level;
-            uint stride = 1u << (level - 1u);
-            d = min(min(tile[at], tile[at + stride]), min(tile[at + 8u * stride], tile[at + 9u * stride]));
+            uint at = level == 1u ? ((cell.x >> 1u) | ((cell.y >> 1u) << 1u) |
+                                      ((cell.x & 1u) << 2u) | ((cell.y & 1u) << 3u)) : lane;
+            uint stride = side * side;
+            uint odd = level == 1u ? 2u : 0u;
+            d = min(min(tile[at], tile[at + stride]), min(tile[(at + 2u * stride) ^ odd], tile[(at + 3u * stride) ^ odd]));
             if (level + 1u < levels)
                 tile[at] = d;
             uint2 pos = group.xy * side + cell;
             uint w = ((width - 1u) >> level) + 1u;
             uint h = ((height - 1u) >> level) + 1u;
             if (pos.x < w && pos.y < h)
-                hiz[push.dstOffsets[first + level] + pos.y * w + pos.x] = d;
+            {
+                uint index = first + level;
+                uint offset = index == 4u ? push.srcOffset : push.dstOffsets[index & 3u];
+                hiz[offset + pos.y * w + pos.x] = d;
+            }
         }
         // No subsequent shared-memory reader after the final output.
         if (level + 1u < levels)

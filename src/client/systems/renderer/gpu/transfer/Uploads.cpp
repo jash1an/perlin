@@ -1,3 +1,4 @@
+#include "client/systems/renderer/gpu/transfer/QuadCodec.hpp"
 #include "client/systems/renderer/gpu/transfer/UploadRegions.hpp"
 #include "client/systems/renderer/gpu/passes/UiTexturePolicy.hpp"
 #include "render/UiPrimitives.hpp"
@@ -140,7 +141,7 @@ namespace perlin::gpu {
             for (size_t i = first; valid && i < end; ++i) {
                 const auto& x = *bOrder[i];
                 uint64_t at = 0;
-                if (x.staged || !x.bytes || ((x.offset | x.bytes) & 3) || x.state != w.state ||
+                if (x.quadStride || x.zero || x.staged || !x.bytes || ((x.offset | x.bytes) & 3) || x.state != w.state ||
                     x.offset < previousEnd || x.offset > desc->size || x.bytes > desc->size - x.offset ||
                     x.source > pendingBytes.size() || x.bytes > pendingBytes.size() - x.source ||
                     !reserve(x.bytes, 4, at)) {
@@ -482,6 +483,135 @@ namespace perlin::gpu {
         }
     }
 
+    bool Gpu::PrepareQuadExpansion() {
+        if (expand.supported >= 0)
+            return expand.supported == 1;
+        expand.supported = 0;
+        if (!device || (Api() != api::vulkan && Api() != api::d3d12) || settings.validation ||
+            settings.offscreen || gfxdebug::Attached() || SafeModeLevel().load() != 0 ||
+            !ringStorage || !Caps().features.compute_dispatch || Caps().limits.max_push_constant_bytes < 16)
+            return false;
+        const auto& card = Caps().adapter;
+        const char* mode = std::getenv("PERLIN_QUAD_COMPRESSION");
+        if (mode ? std::string_view(mode) != "1" :
+            card.type != adapter_type::discrete || card.dedicated_vram < (4ull << 30))
+            return false;
+        const auto* program = library.find("terrain_expand");
+        if (!program)
+            return false;
+        const auto code = library.code(*program, shader_stage::compute, target);
+        if (code.empty())
+            return false;
+        expand.shader = device->create_shader({shader_stage::compute, shader_library::format_for(target), code,
+            shader_library::entry_for(shader_stage::compute, target), "terrain vertex expansion"});
+        const bind_layout_entry bindings[] = {{0, binding_type::storage_buffer, shader_stage::compute},
+                                              {1, binding_type::storage_buffer_rw, shader_stage::compute}};
+        expand.bindLayout = device->create_bind_layout({bindings});
+        if (!expand.shader || !expand.bindLayout)
+            return false;
+        expand.layout = device->create_pipeline_layout({{expand.bindLayout}, 16, shader_stage::compute});
+        if (!expand.layout)
+            return false;
+        expand.pipeline = device->create_compute_pipeline({expand.shader, expand.layout, "terrain vertex expansion"});
+        expand.supported = expand.pipeline ? 1 : 0;
+        return expand.supported == 1;
+    }
+
+    void Gpu::RecordQuadExpansion(command_list& list) {
+        if (expand.supported != 1 || !frameOpen || !ringStorage || list.queue() != queue_type::graphics ||
+            device->get_pipeline_status(expand.pipeline) != pipeline_status::ready ||
+            std::ranges::none_of(bufferWrites, [](const BufferWrite& w) { return w.quadStride != 0; }))
+            return;
+        // Check overlap against all writes, including ordinary copies and
+        // later translucent sorts. Overlaps retain their original FIFO path.
+        static thread_local std::vector<BufferWrite*> order;
+        static thread_local std::vector<uint32_t> packed;
+        struct Decode {
+            bind_group_handle group;
+            uint32_t push[4];
+        };
+        static thread_local std::vector<Decode> jobs;
+        static thread_local std::vector<buffer_barrier> acquire, release;
+        jobs.clear();
+        acquire.clear();
+        release.clear();
+        order.clear();
+        for (auto& w : bufferWrites)
+            order.push_back(&w);
+        const auto earlier = [](const BufferWrite* a, const BufferWrite* b) {
+            return std::tie(a->buffer.value, a->offset) < std::tie(b->buffer.value, b->offset);
+        };
+        if (!std::ranges::is_sorted(order, earlier))
+            std::ranges::sort(order, earlier);
+        const uint64_t alignment = std::max<uint64_t>(256, Caps().limits.storage_buffer_alignment);
+        size_t start = 0;
+        while (start < order.size()) {
+            const auto dst = order[start]->buffer;
+            size_t end = start + 1;
+            bool disjoint = true;
+            while (end < order.size() && order[end]->buffer == dst) {
+                disjoint &= order[end]->offset >= order[end - 1]->offset + order[end - 1]->bytes;
+                ++end;
+            }
+            const auto* desc = device->get_desc(dst);
+            const bool usable = desc && !desc->stride && has(desc->usage, buffer_usage::storage) &&
+                                order[end - 1]->offset + order[end - 1]->bytes <= desc->size;
+            bool writing = false;
+            for (size_t i = start; disjoint && usable && i < end; ++i) {
+                auto& w = *order[i];
+                if (!w.quadStride || w.staged || w.source > pendingBytes.size() ||
+                    w.bytes > pendingBytes.size() - w.source || w.bytes / w.quadStride > 65535u * 64u)
+                    continue;
+                if (!CompressQuads({reinterpret_cast<const uint8_t*>(pendingBytes.data() + w.source), static_cast<size_t>(w.bytes)},
+                                   w.quadStride, packed))
+                    continue;
+                const uint64_t bytes = packed.size() * 4;
+                const auto slice = Ring(bytes, alignment);
+                if (!slice.data || !ringStorage)
+                    break;
+                const auto base = w.offset / alignment * alignment;
+                bind_group_entry entries[2]{};
+                entries[0].buffer = {slice.buffer, slice.offset, bytes};
+                entries[1].binding = 1;
+                entries[1].buffer = {dst, base, w.offset - base + w.bytes};
+                const auto group = device->create_bind_group({expand.bindLayout, entries, true, "quad decode"});
+                if (!group)
+                    continue;
+                std::memcpy(slice.data, packed.data(), bytes);
+                if (!writing) {
+                    const auto known = bufferStates.find(dst.value);
+                    const auto before = known == bufferStates.end() ? state::undefined : known->second;
+                    acquire.push_back({dst, before, state::shader_write});
+                    release.push_back({dst, state::shader_write, state::vertex_buffer});
+                    writing = true;
+                }
+                const uint32_t n = static_cast<uint32_t>(w.bytes / w.quadStride);
+                jobs.push_back({group, {n, w.quadStride / 4u, static_cast<uint32_t>(w.offset - base), 0}});
+                w.bytes = 0;
+            }
+            if (writing) {
+                bufferStates[dst.value] = state::vertex_buffer;
+                freshBuffers.erase(dst.value);
+            }
+            start = end;
+        }
+        // All ranges were checked for overlap before packing. A single pair
+        // of barrier calls covers every page, including Arc's upload path.
+        if (!jobs.empty()) {
+            list.barrier({}, acquire);
+            list.set_pipeline(expand.pipeline);
+            for (const auto& job : jobs) {
+                list.set_bind_group(0, job.group);
+                list.push_constants(job.push, sizeof(job.push));
+                list.dispatch((job.push[0] + 63) / 64, 1, 1);
+            }
+            list.barrier({}, release);
+        }
+        std::erase_if(bufferWrites, [](const BufferWrite& w) { return !w.bytes; });
+        if (packed.capacity() > (2u << 20))
+            std::vector<uint32_t>().swap(packed);
+    }
+
     void Gpu::Flush(command_list& list) {
         FlushImpl(list, nullptr);
     }
@@ -492,6 +622,7 @@ namespace perlin::gpu {
         // list, its writes still become ordinary copies of this flush.
         if (!scatterWrites.empty() && !StageScatter(list))
             DemoteAllScatter();
+        RecordQuadExpansion(list);
         FlushFreshUploads(list, completion);
         freshBuffers.clear(); // A resource can only be fresh before its first flush/use.
         if (bufferWrites.empty() && imageWrites.empty()) {
@@ -524,7 +655,7 @@ namespace perlin::gpu {
             ranges.clear();
             ranges.reserve(bufferWrites.size() + imageWrites.size());
             for (const BufferWrite& w : bufferWrites)
-                if (!w.staged)
+                if (!w.zero && !w.staged)
                     ranges.emplace_back(w.source, w.source + w.bytes);
             for (const ImageWrite& w : imageWrites)
                 if (!w.staged)
@@ -568,7 +699,7 @@ namespace perlin::gpu {
                                               [&](const BufferWrite& w) {
                                                   conduit::buffer_handle b;
                                                   uint64_t o = 0;
-                                                  return !w.staged && !stagingFor(w.source, b, o);
+                                                  return !w.zero && !w.staged && !stagingFor(w.source, b, o);
                                               }),
                                bufferWrites.end());
             const auto unavailable = [&](const ImageWrite& w) {
@@ -694,14 +825,18 @@ namespace perlin::gpu {
         const auto recordBufferWrite = [&](const BufferWrite& w) {
             conduit::buffer_handle from = w.staged;
             uint64_t at = w.source;
-            if (!from && !stagingFor(w.source, from, at))
+            if (!w.zero && !from && !stagingFor(w.source, from, at))
                 return;
-            if (!orderedBuffers.empty() &&
-                std::binary_search(orderedBuffers.begin(), orderedBuffers.end(), w.buffer.value)) {
+            const bool ordered = !orderedBuffers.empty() &&
+                std::binary_search(orderedBuffers.begin(), orderedBuffers.end(), w.buffer.value);
+            if (ordered || w.zero) {
                 batch.flush();
-                if (!seenBuffers.Insert(w.buffer.value))
+                if (ordered && !seenBuffers.Insert(w.buffer.value))
                     list.barrier(buffer_barrier{w.buffer, state::copy_dst, state::copy_dst});
-                list.copy_buffer(w.buffer, w.offset, from, at, w.bytes);
+                if (w.zero)
+                    list.fill_buffer(w.buffer, w.offset, w.bytes, 0);
+                else
+                    list.copy_buffer(w.buffer, w.offset, from, at, w.bytes);
                 return;
             }
             batch.add(w.buffer, w.offset, from, at, w.bytes);

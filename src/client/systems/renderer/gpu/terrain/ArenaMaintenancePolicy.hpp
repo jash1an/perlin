@@ -17,7 +17,7 @@ namespace perlin::gpu {
     }
 
     constexpr bool TerrainPrefetchBudget(bool valid, uint64_t budget, uint64_t usage) {
-        return valid && budget > usage && budget - usage >= (96ull << 20) && usage < budget - budget / 10;
+        return valid && budget > usage && budget - usage >= (96ull << 20) && usage < budget - budget / 5;
     }
 
     constexpr uint64_t PatternCapacity(uint64_t want, uint64_t reserved, bool pressure, bool sharedD3D) {

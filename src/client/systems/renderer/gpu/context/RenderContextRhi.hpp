@@ -664,6 +664,12 @@ namespace perlin {
             uint32_t copyW = 0, copyH = 0;
             uint32_t visibilityPages = 0, visibilityPageWords = 0;
         };
+        struct ScenePart {
+            size_t stageIndex = 0;
+            conduit::command_list* draw = nullptr;
+            conduit::command_list* continuation = nullptr;
+        };
+        size_t PrepareSceneBatch(std::span<const Stage> passes, std::span<ScenePart> parts);
         std::vector<Stage> stages, overlayStageScratch;
         uint64_t lightmapRevision = 0;
         Target terrainVisibilityTarget;

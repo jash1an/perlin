@@ -14,7 +14,7 @@ namespace perlin::gpu {
 
     // Animation already has the source pixels. Leave level zero empty when those
     // bytes can be used directly, but retain it if transparent edges need colour bleed.
-    enum class TileBase { Copy, BorrowUnchanged };
+    enum class TileBase { Copy, BorrowUnchanged, Preprocessed };
     TileMips BuildTileMips(int tile, const uint8_t* rgba, TileBase base);
 
     // Budget the generated mip payloads, rather than a fixed number of frames.

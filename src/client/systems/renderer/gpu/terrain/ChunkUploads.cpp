@@ -1,3 +1,4 @@
+#include "client/systems/renderer/gpu/terrain/SectionUpload.hpp"
 #include "world/level/chunk/ViewDistance.hpp"
 #include "client/systems/renderer/gpu/terrain/ChunkMeshStore.hpp"
 #include "util/Env.hpp"
@@ -268,14 +269,49 @@ namespace perlin::gpu {
                 }
             }
         };
-        auto* staged = static_cast<uint8_t*>(gpu->StageBuffer(pg.vb, static_cast<uint64_t>(g.vOff) * stride,
-                                                              static_cast<size_t>(g.vCount) * stride));
-        if (!staged) {
-            if (!reuse)
-                Free(g);
-            return false;
+        VertexInterval changed{0, g.vCount};
+        if (reuse && !extBytes && !lod && !PERLIN_ENV("PERLIN_NO_SECTION_REUSE"))
+            changed = ChangedVertices(it->second, g, tess.Sections());
+        if (changed.begin < changed.end) {
+            auto* staged = static_cast<uint8_t*>(gpu->StageTerrain(
+                pg.vb, (uint64_t{g.vOff} + changed.begin) * stride,
+                size_t{changed.end - changed.begin} * stride));
+            if (!staged) {
+                if (!reuse)
+                    Free(g);
+                return false;
+            }
+            if (changed.begin == 0 && changed.end == g.vCount) {
+                stageLayers(staged, stride, sortCache ? sortCache->vertices.get() : nullptr, gather);
+            } else {
+                size_t cached = 0;
+                for (size_t l = 0; l < kRenderLayerCount; ++l) {
+                    const uint32_t start = g.iOff[l] / 6 * 4 - g.vOff;
+                    const uint32_t n = g.layerCount[l] / 6 * 4;
+                    const uint32_t begin = std::max(start, changed.begin);
+                    const uint32_t end = std::min(start + n, changed.end);
+                    if (begin >= end)
+                        continue;
+                    auto* dst = staged + size_t{begin - changed.begin} * stride;
+                    if (sortCache && (l == kSortLayers[0] || l == kSortLayers[1])) {
+                        // All translucent layers are always included in full.
+                        const auto* cache = sortCache->vertices.get();
+                        if (initialChanges[l == kSortLayers[0] ? 0 : 1])
+                            StageQuadOrder(dst, cache, stride * 4,
+                                           std::span<const uint32_t>(sortCache->order).subspan(cached, n / 4));
+                        else
+                            std::memcpy(dst, cache + cached * 4 * stride, size_t{n} * stride);
+                        cached += n / 4;
+                    } else if (verticesOrdered) {
+                        std::memcpy(dst, tess.orderedVertices.data() + size_t{begin} * stride,
+                                    size_t{end - begin} * stride);
+                    } else {
+                        const auto indices = layerIndices(l).subspan((begin - start) / 4 * 6, (end - begin) / 4 * 6);
+                        GatherTerrainVertices(dst, verts, indices, stride, half, halfPosition);
+                    }
+                }
+            }
         }
-        stageLayers(staged, stride, sortCache ? sortCache->vertices.get() : nullptr, gather);
         if (!extra.empty())
             if (uint8_t* staged =
                     static_cast<uint8_t*>(gpu->StageBuffer(pg.ext, static_cast<uint64_t>(g.vOff) * extBytes,
@@ -312,6 +348,7 @@ namespace perlin::gpu {
                     section.start[l] = ms.start[l];
                     section.count[l] = ms.count[l];
                 }
+                section.revision = ms.revision;
                 section.split = ms.split;
                 section.faces = ms.faces;
                 section.validFaceSplits = PreparedFaceSplits(section);

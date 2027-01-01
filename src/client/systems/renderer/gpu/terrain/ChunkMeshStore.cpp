@@ -58,7 +58,9 @@ namespace perlin::gpu {
         const uint64_t bytes =
             vulkan ? std::clamp<uint64_t>(gpu->Settings().terrainPageBytes, kMinBlockBytes, 64ull << 20)
                    : SharedTerrainPageBytes(kBlockBytes);
-        if (budget.device_budget - budget.device_usage < 4 * bytes)
+        const auto target = budget.device_budget - budget.device_budget / 5;
+        if (budget.device_usage >= target || bytes > target - budget.device_usage ||
+            budget.device_budget - budget.device_usage < 4 * bytes)
             return;
         // Only device resource creation runs on workers. Publication, transitions,
         // uploads and destruction remain ordered on the render thread.
@@ -432,9 +434,8 @@ namespace perlin::gpu {
                 block = SharedTerrainPageBytes(block);
             const conduit::memory_budget budget = dev.query_memory_budget();
             if (budget.valid && budget.device_budget) {
-                const uint64_t free = budget.device_budget > budget.device_usage
-                                          ? budget.device_budget - budget.device_usage
-                                          : 0;
+                const uint64_t target = budget.device_budget - budget.device_budget / 5;
+                const uint64_t free = target > budget.device_usage ? target - budget.device_usage : 0;
                 while (block > kMinBlockBytes && block * 3 > free)
                     block /= 2;
             }

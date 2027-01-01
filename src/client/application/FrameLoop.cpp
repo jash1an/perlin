@@ -22,6 +22,7 @@
 #include "util/Env.hpp"
 #include "util/FileIo.hpp"
 #include "util/GamePerformance.hpp"
+#include "client/systems/renderer/gpu/device/FrameLatency.hpp"
 #include "util/Log.hpp"
 #include "util/Paths.hpp"
 #include "util/PerformancePolicy.hpp"
@@ -94,6 +95,7 @@ namespace perlin {
         if (startupTrace)
             Log("render", "first game frame: begin");
 #endif
+        gpu::FrameLatency::StartSimulation();
         if (!pumpBatch())
             return;
 #ifdef PERLIN_MOBILE

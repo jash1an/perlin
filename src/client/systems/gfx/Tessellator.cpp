@@ -1,9 +1,13 @@
 #include "client/systems/gfx/MeshPlaneChannels.hpp"
+#include <cstddef>
 #include <cstdint>
+#if defined(__SSE2__) || defined(_M_X64)
+#include <emmintrin.h>
+#endif
 #include <cstring>
 #include <cstdlib>
 #include "client/systems/gfx/Tessellator.hpp"
-#include "client/systems/gfx/GreedyRectangles.hpp"
+#include "client/systems/gfx/GreedyJobs.hpp"
 #include "client/systems/blocks/BlockLibrary.hpp"
 #include "util/Env.hpp"
 
@@ -58,6 +62,7 @@ namespace perlin {
         struct MergeScratch {
             int32_t grid[16][256];
             uint8_t code[16][256];
+            uint8_t cornerOrder[16][256];
             Plane plane[16][256];
             uint64_t occupied[16][4];
             std::vector<uint32_t> keep;
@@ -76,6 +81,23 @@ namespace perlin {
                    static_cast<int>(a.tangent) == static_cast<int>(b.tangent);
         }
 
+        bool SameFlat(const Vertex& a, const Vertex& b) {
+#if defined(__SSE2__) || defined(_M_X64)
+            static_assert(offsetof(Vertex, tangent) - offsetof(Vertex, entity) == 12);
+            static_assert(offsetof(Vertex, normal) - offsetof(Vertex, light) == 4);
+            uint64_t aPacked, bPacked;
+            std::memcpy(&aPacked, &a.light, sizeof(aPacked));
+            std::memcpy(&bPacked, &b.light, sizeof(bPacked));
+            __m128 lhs, rhs;
+            std::memcpy(&lhs, &a.entity, sizeof(lhs));
+            std::memcpy(&rhs, &b.entity, sizeof(rhs));
+            return a.rgba == b.rgba && aPacked == bPacked && _mm_movemask_ps(_mm_cmpeq_ps(lhs, rhs)) == 15;
+#else
+            return a.rgba == b.rgba && a.light == b.light && a.tangent == b.tangent &&
+                   a.normal == b.normal && a.entity == b.entity && a.midU == b.midU && a.midV == b.midV;
+#endif
+        }
+
         void Channels(const Vertex& v, int (&out)[6]) {
             out[0] = static_cast<int>(v.rgba & 0xFF);
             out[1] = static_cast<int>((v.rgba >> 8) & 0xFF);
@@ -91,27 +113,14 @@ namespace perlin {
 
         // corners[c]: the vertex at corner c (bit 0: along a, bit 1: along b). False when the four corners
         // do not lie on one plane in every value (the two triangles would then differ from a bigger face).
-        bool PlaneOf(const Vertex* const (&corners)[4], Plane& out) {
-            for (int i = 1; i < 4; i++)
-                if (!SameConstants(*corners[0], *corners[i]))
-                    return false;
-            const Vertex& v0 = *corners[0];
-            bool flat = true;
-            for (int i = 1; i < 4 && flat; i++)
-                flat = corners[i]->rgba == v0.rgba && corners[i]->light == v0.light &&
-                       corners[i]->tangent == v0.tangent;
-            if (flat) {
-                // The usual case (open sky, no AO): one value all over.
-                int c0[6];
-                Channels(v0, c0);
-                for (int k = 0; k < 6; k++) {
-                    out.at[k] = static_cast<int16_t>(c0[k]);
-                    out.stepA[k] = out.stepB[k] = 0;
-                }
-                out.aoAt = Ao(v0);
-                out.aoStepA = out.aoStepB = 0.0f;
+        bool PlaneOf(const Vertex* const (&corners)[4], Plane& out, bool& flat) {
+            const Vertex& first = *corners[0];
+            flat = SameFlat(first, *corners[1]) && SameFlat(first, *corners[2]) && SameFlat(first, *corners[3]);
+            if (flat)
                 return true;
-            }
+            for (int i = 1; i < 4; i++)
+                if (!SameConstants(first, *corners[i]))
+                    return false;
             int c[4][6];
             for (int i = 0; i < 4; i++)
                 Channels(*corners[i], c[i]);
@@ -151,6 +160,7 @@ namespace perlin {
             return -1;
         }
 
+        constexpr uint8_t kFlatCode = 0x80;
         constexpr uint8_t kTurnedCode = 0x40;
 
         // Picks one of 16 stretches of blocks, so that the turns do not repeat in every chunk.
@@ -166,6 +176,8 @@ namespace perlin {
     void Tessellator::TurnLastQuad(int turns) {
         if (vertices.size() < 4)
             return;
+        if (backSealed && !sections.empty())
+            sections.back().revision = 0;
         const size_t quad = vertices.size() / 4 - 1;
         const bool mayMerge = merging && !sections.empty() && SplitSlot(layer) >= 0 &&
                               materialOpacity >= 1.0f && (quad >= pinned.size() || !pinned[quad]);
@@ -235,8 +247,9 @@ namespace perlin {
             const size_t quadIndex = base >> 2;
             bool ok = quadIndex >= pinned.size() || !pinned[quadIndex];
             int plane = 0, la = 0, lb = 0;
-            uint8_t code = 0;
-            Plane shade{};
+            uint8_t code = 0, order = 0;
+            Plane shade;
+            bool flat = false;
             if (ok) {
                 const float* p0 = &q[0].x;
                 float minA = p0[a], minB = p0[b];
@@ -263,15 +276,16 @@ namespace perlin {
                         break;
                     }
                     seen |= 1 << corner;
+                    order |= static_cast<uint8_t>(i << (2 * corner));
                     ub[corner] = u;
                     vb[corner] = v;
                     corners[corner] = &q[i];
                 }
                 ok = ok && seen == 15 && ub[3] == ub[1] + ub[2] - ub[0] && vb[3] == vb[1] + vb[2] - vb[0] &&
-                     PlaneOf(corners, shade);
+                     PlaneOf(corners, shade, flat);
                 if (ok) {
                     code = static_cast<uint8_t>(ub[0] | (ub[1] << 1) | (ub[2] << 2) | (vb[0] << 3) |
-                                                (vb[1] << 4) | (vb[2] << 5) | 0x80 |
+                                                (vb[1] << 4) | (vb[2] << 5) | (flat ? kFlatCode : 0) |
                                                 (turnsOf(quadIndex) ? kTurnedCode : 0));
                     const int along = static_cast<int>(p0[n]);
                     plane = (positive ? along - 1 : along) & 15;
@@ -288,7 +302,9 @@ namespace perlin {
             }
             scratch.grid[plane][lb * 16 + la] = static_cast<int32_t>(k) + 1;
             scratch.code[plane][lb * 16 + la] = code;
-            scratch.plane[plane][lb * 16 + la] = shade;
+            scratch.cornerOrder[plane][lb * 16 + la] = order;
+            if (!flat)
+                scratch.plane[plane][lb * 16 + la] = shade;
             scratch.occupied[plane][lb >> 2] |= 1ull << ((lb & 3) * 16 + la);
             planes |= 1u << plane;
             candidates++;
@@ -309,13 +325,18 @@ namespace perlin {
                 rows[y] = static_cast<uint16_t>(occupied[y / 4] >> ((y % 4) * 16));
             // Compare exact rectangle partitions before editing any source faces.
             // The chosen plan never emits more rectangles than either greedy orientation.
-            const auto plan = mesh::GreedyRectangles(rows, [&](int cell, int other, int da, int db) {
+            const auto plan = mesh::greedyJobs.Build(rows, [&](int cell, int other, int da, int db) {
                 if (!grid[other] || codes[other] != codes[cell])
                     return false;
                 const uint32_t base = group[static_cast<size_t>(grid[cell] - 1) * 6] & ~3u;
                 const uint32_t otherBase = group[static_cast<size_t>(grid[other] - 1) * 6] & ~3u;
-                return SameConstants(vertices[base], vertices[otherBase]) &&
-                       Continues(shades[cell], shades[other], da, db);
+                const auto& lhs = vertices[base];
+                const auto& rhs = vertices[otherBase];
+                // The flat flag covers all four vertices. Compare original
+                // packed values without reading the scratch gradient planes.
+                if (codes[cell] & kFlatCode)
+                    return SameFlat(lhs, rhs);
+                return SameConstants(lhs, rhs) && Continues(shades[cell], shades[other], da, db);
             });
             for (unsigned ri = 0; ri < plan.count; ++ri) {
                 const auto rect = plan.rectangles[ri];
@@ -324,51 +345,29 @@ namespace perlin {
                 const uint32_t* idx = &group[k * 6];
                 const uint32_t base = idx[0] & ~3u;
                 const uint8_t code = codes[cell];
-                // The far corners of the merged face take their values from the faces there.
-                const auto quadAt = [&](int x, int y) -> const Vertex* {
-                    return &vertices[group[static_cast<size_t>(grid[cell + y * 16 + x] - 1) * 6] & ~3u];
-                };
-                const Vertex* farA = quadAt(w - 1, 0);
-                const Vertex* farB = quadAt(0, h - 1);
-                const Vertex* farAB = quadAt(w - 1, h - 1);
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++) {
-                        const int other = cell + y * 16 + x;
-                        if (other != cell) {
-                            dead[(group[static_cast<size_t>(grid[other] - 1) * 6] & ~3u) >> 2] = 1;
-                            mergedAway++;
-                        }
-                    }
                 if (w > 1 || h > 1 || (code & kTurnedCode)) {
                     Vertex* q = &vertices[base];
-                    float minA = (&q[0].x)[a], minB = (&q[0].x)[b];
-                    for (int i = 1; i < 4; i++) {
-                        minA = std::min(minA, (&q[i].x)[a]);
-                        minB = std::min(minB, (&q[i].x)[b]);
-                    }
-                    // Corner c of each far face, picked by where it sits (min/max along a and b).
-                    const auto cornerOf = [&](const Vertex* quad, bool hiA, bool hiB) -> const Vertex& {
-                        float qa = (&quad[0].x)[a], qb = (&quad[0].x)[b];
-                        for (int i = 1; i < 4; i++) {
-                            qa = std::min(qa, (&quad[i].x)[a]);
-                            qb = std::min(qb, (&quad[i].x)[b]);
-                        }
-                        for (int i = 0; i < 4; i++)
-                            if (((&quad[i].x)[a] != qa) == hiA && ((&quad[i].x)[b] != qb) == hiB)
-                                return quad[i];
-                        return quad[0];
+                    const auto* order = scratch.cornerOrder[plane];
+                    const auto& first = q[order[cell] & 3];
+                    const float minA = (&first.x)[a], minB = (&first.x)[b];
+                    // The validation pass already identified the index of every
+                    // corner. Only sloped lighting needs samples from other quads.
+                    const auto cornerOf = [&](int other, unsigned corner) -> const Vertex& {
+                        const auto quad = static_cast<size_t>(grid[other] - 1);
+                        const unsigned index = (order[other] >> (corner * 2)) & 3;
+                        return vertices[(group[quad * 6] & ~3u) + index];
                     };
                     struct Shade {
                         uint32_t rgba, light;
                         float tangent;
                     } shade[4];
-                    for (int i = 0; i < 4; i++) {
-                        const bool hiA = (&q[i].x)[a] != minA, hiB = (&q[i].x)[b] != minB;
-                        const Vertex& from = hiA && hiB ? cornerOf(farAB, true, true)
-                                             : hiA      ? cornerOf(farA, true, false)
-                                             : hiB      ? cornerOf(farB, false, true)
-                                                        : q[i];
-                        shade[i] = {from.rgba, from.light, from.tangent};
+                    if (!(code & kFlatCode)) {
+                        for (unsigned corner = 0; corner < 4; ++corner) {
+                            const int other = cell + (corner & 1 ? w - 1 : 0) + (corner & 2 ? (h - 1) * 16 : 0);
+                            const auto& from = cornerOf(other, corner);
+                            const unsigned dest = (order[cell] >> (2 * corner)) & 3;
+                            shade[dest] = {from.rgba, from.light, from.tangent};
+                        }
                     }
                     const int u0 = code & 1, u1 = (code >> 1) & 1, u2 = (code >> 2) & 1;
                     const int v0 = (code >> 3) & 1, v1 = (code >> 4) & 1, v2 = (code >> 5) & 1;
@@ -392,14 +391,22 @@ namespace perlin {
                         p[b] = minB + static_cast<float>(db);
                         q[i].u = originU + static_cast<float>(u0 + da * (u1 - u0) + db * (u2 - u0));
                         q[i].v = originV + static_cast<float>(v0 + da * (v1 - v0) + db * (v2 - v0));
-                        q[i].rgba = shade[i].rgba;
-                        q[i].light = shade[i].light;
-                        q[i].tangent = shade[i].tangent;
+                        if (!(code & kFlatCode)) {
+                            q[i].rgba = shade[i].rgba;
+                            q[i].light = shade[i].light;
+                            q[i].tangent = shade[i].tangent;
+                        }
                     }
                 }
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                        grid[cell + y * 16 + x] = 0;
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        auto& entry = grid[cell + y * 16 + x];
+                        if (x || y)
+                            dead[group[static_cast<size_t>(entry - 1) * 6] >> 2] = 1;
+                        entry = 0;
+                    }
+                }
+                mergedAway += w * h - 1;
                 keep.insert(keep.end(), idx, idx + 6);
             }
             occupied[0] = occupied[1] = occupied[2] = occupied[3] = 0;
@@ -532,6 +539,8 @@ namespace perlin {
                              static_cast<unsigned>(curBlock), flip ? 1 : 0);
             }
         }
+        if (backSealed && !sections.empty())
+            sections.back().revision = 0;
         const uint32_t base = static_cast<uint32_t>(vertices.size());
         constexpr float kTiles = static_cast<float>(BlockLibrary::kAtlasTiles);
         const float kInset = 1.0f / (2.0f * BlockLibrary::TilePx());
@@ -683,6 +692,15 @@ namespace perlin {
         std::erase_if(sections, [](const MeshSection& s) {
             return !s.count[0] && !s.count[1] && !s.count[2] && !s.count[3] && !s.count[4];
         });
+        // AppendSection preserves a sealed section's original identity.
+        // Reserve all new identities for a chunk with one relaxed operation.
+        if (!sections.empty()) {
+            static std::atomic<uint64_t> next{1};
+            uint64_t id = next.fetch_add(sections.size(), std::memory_order_relaxed);
+            for (auto& section : sections)
+                if (!section.revision)
+                    section.revision = id++;
+        }
         // Pooled chunk builders keep their capacity instead of copying and freeing
         // arrays at the end of every job. The pool enforces its byte budget.
         if (retainBuffers)

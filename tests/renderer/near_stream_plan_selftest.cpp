@@ -227,10 +227,10 @@ TEST(NearStreamPlan, GridCoversBothIndirectStreamsAndCellBoundaries) {
 TEST(NearStreamPlan, TileHolesAndLastLane) {
     std::vector<Rec> records(32, Rec{0, 0, 0, 1, 1, 1, ~0u});
     std::span<const Rec> data(records);
-    EXPECT_EQ(perlin::gpu::BuildTerrainTile(data).live, 0u);
+    EXPECT_EQ(perlin::gpu::BuildTerrainTile(data).Live(), 0u);
     records.back().bucket = 0;
-    EXPECT_EQ(perlin::gpu::BuildTerrainTile(data).live, 0x80000000u);
-    EXPECT_EQ(perlin::gpu::BuildTerrainTile(data.first(31)).live, 0u);
+    EXPECT_EQ(perlin::gpu::BuildTerrainTile(data).Live(), 0x80000000u);
+    EXPECT_EQ(perlin::gpu::BuildTerrainTile(data.first(31)).Live(), 0u);
 }
 
 TEST(NearStreamPlan, IncrementalBoundsPreserveTiesAndRecoverAfterInvalidRecords) {

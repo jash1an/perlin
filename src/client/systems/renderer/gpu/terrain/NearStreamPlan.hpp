@@ -68,6 +68,7 @@ namespace perlin::gpu {
 
         void Invalidate() {
             spatial = valid = frameValid = false;
+            limitGrid = nullptr;
             cellLimits.clear();
         }
         bool Matches(size_t records, uint32_t buckets, uint32_t layers, uint32_t solidSlot,
@@ -250,10 +251,39 @@ namespace perlin::gpu {
         // Streaming and large spatial views have no per-column stream list.
         // Apply the same conservative frustum test to groups of columns.
         template <class Grid> void LimitByCells(Grid& grid, const float (*planes)[4], uint32_t buckets) {
+            if (limitGrid == &grid && limitRevision == grid.Revision() && cachedLimits.size() == buckets &&
+                std::memcmp(limitPlanes.data(), planes, sizeof(limitPlanes)) == 0) {
+                cellLimits = cachedLimits;
+                return;
+            }
             cellLimits.assign(buckets, 0);
+            // Hoist plane-dependent error terms out of the cell loop.
+            // max(|cell|) * L1(normal) bounds the sum of absolute products
+            // for every point in the cell. Retain ambiguous cells.
+            struct Plane {
+                double x, y, z, w, norm;
+            };
+            std::array<Plane, 6> cull;
+            constexpr double guard = 33 * std::numeric_limits<float>::epsilon();
+            bool safe = true;
+            for (size_t i = 0; i < 6; ++i) {
+                const auto& p = planes[i];
+                const double norm = std::abs(double(p[0])) + std::abs(double(p[1])) + std::abs(double(p[2]));
+                safe &= norm < 1e12 && std::abs(p[3]) < 1e20;
+                cull[i] = {p[0], p[1], p[2], p[3] + 0.001 + guard * std::abs(p[3]), guard * norm};
+            }
             grid.CountCommands(
                 [&](const auto& cell) {
-                    return Outside(cell, planes);
+                    if (!safe || !(cell.magnitude < 1e20f))
+                        return Outside(cell, planes);
+                    for (const auto& p : cull) {
+                        const double support = p.w + p.x * (p.x >= 0 ? cell.hi[0] : cell.lo[0]) +
+                                               p.y * (p.y >= 0 ? cell.hi[1] : cell.lo[1]) +
+                                               p.z * (p.z >= 0 ? cell.hi[2] : cell.lo[2]);
+                        if (support < -p.norm * cell.magnitude)
+                            return true;
+                    }
+                    return false;
                 },
                 [&](uint32_t bucket, uint64_t count) {
                     if (bucket < buckets) {
@@ -261,6 +291,10 @@ namespace perlin::gpu {
                         total = static_cast<uint32_t>(std::min<uint64_t>(UINT32_MAX, total + count));
                     }
                 });
+            limitGrid = &grid;
+            limitRevision = grid.Revision();
+            std::memcpy(limitPlanes.data(), planes, sizeof(limitPlanes));
+            cachedLimits = cellLimits;
         }
 
         uint32_t VisibleLimit(uint32_t bucket, uint32_t full) const {
@@ -393,7 +427,10 @@ namespace perlin::gpu {
             uint32_t close = 0, onlyClose = 0;
         };
         std::vector<SpatialLimit> spatialLimits;
-        std::vector<uint32_t> cellLimits;
+        std::vector<uint32_t> cellLimits, cachedLimits;
+        std::array<float, 24> limitPlanes{};
+        const void* limitGrid = nullptr;
+        uint64_t limitRevision = 0;
         bool spatial = false, spatialBounds = false;
         std::vector<uint32_t> remaining;
         struct Stream {

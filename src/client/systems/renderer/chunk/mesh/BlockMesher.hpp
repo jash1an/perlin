@@ -157,20 +157,6 @@ namespace perlin::mesh_detail {
             return static_cast<unsigned>(x + 1) < 18u && static_cast<unsigned>(z + 1) < 18u &&
                    static_cast<unsigned>(y - yBase) < static_cast<unsigned>(yRows);
         }
-        // Whether all 16 blocks of a row, and all blocks around them, are full cubes.
-        bool Buried(int y, int z) const {
-            if (y <= yBase || y >= yBase + yRows - 1)
-                return false;
-            constexpr uint64_t kSolid = 0x0101010101010101ull;
-            const uint8_t* row = &solid[Idx(0, y, z)];
-            uint64_t all = kSolid;
-            for (const int offset : {0, -1, 1, -18, 18, -18 * 18, 18 * 18}) {
-                uint64_t half[2];
-                std::memcpy(half, row + offset, sizeof(half));
-                all &= half[0] & half[1];
-            }
-            return all == kSolid;
-        }
         // Whether a row holds nothing but liquid that has the same liquid on every side.
         bool Submerged(int y, int z) const {
             if (fluid.empty() || y <= yBase || y >= yBase + yRows - 1)

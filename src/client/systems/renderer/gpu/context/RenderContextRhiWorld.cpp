@@ -1,3 +1,4 @@
+#include "client/systems/renderer/gpu/device/IndirectPolicy.hpp"
 #include "client/systems/renderer/gpu/terrain/ArenaMaintenancePolicy.hpp"
 #include "client/systems/renderer/gpu/terrain/TerrainIndexPattern.hpp"
 #include "client/systems/renderer/gpu/pack/PackVisibilityPolicy.hpp"
@@ -1318,6 +1319,7 @@ namespace perlin {
                                      !plan.temporal && !plan.blur && !diagnostics::Profile().enabled &&
                                      !PERLIN_ENV("PERLIN_NO_CULL_TUNING"),
                        .shadowCasters = shadowCasters,
+                       .cpuLimit = gpu::IndirectPolicy(gpu.Caps().adapter).terrain_cpu,
                    });
         cpuTerrainSelected = terrainPlan.baselineCpu;
         const bool trialEligible = terrainPlan.measure;

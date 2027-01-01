@@ -75,8 +75,10 @@ namespace perlin::render {
                 for (int p = 0; p < 16; p++) {
                     const Column& c = cols[static_cast<size_t>(axis)][static_cast<size_t>(q * 16 + p)];
 
+                    if (!c.meshed)
+                        continue;
                     bool edgeOpaque = true;
-                    if (known) {
+                    if (known && (c.meshed & (pos ? 0x8000u : 1u))) {
                         int x, y, z;
                         ColumnCoords(axis, p, q, pos ? 0 : 15, x, y, z);
                         edgeOpaque = (table.Flags(nb.section[static_cast<size_t>(face)].At(x, y, z)) &

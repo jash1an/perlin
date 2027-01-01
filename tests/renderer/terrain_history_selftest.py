@@ -8,7 +8,7 @@ graph = (root / 'src/shaders/hlsl/terrain_cull_graph.hlsl').read_text()
 for text, predicate in ((shader, 'if (previous == 0u)'), (graph, 'if (push.mode == 1u && visibility[i] == 0u)')):
     # The shared early section path, not the independent shadow branch.
     gate = text.index(predicate)
-    assert gate < text.index('SectionRecord r = records[i];', gate)
+    assert gate < text.index('SectionRecord r = unpackSection(records[i]);', gate)
     assert text.count(predicate) == 1
 assert shader.index('previous = visibility[i];') < shader.index('if (previous == 0u)')
 

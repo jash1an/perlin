@@ -1,3 +1,7 @@
+#include "client/systems/renderer/chunk/VisibleLayer.hpp"
+#include "util/Env.hpp"
+#include "client/systems/renderer/chunk/ExposedCells.hpp"
+#include <bit>
 #include "client/systems/renderer/chunk/mesh/BlockMesher.hpp"
 #include "client/systems/renderer/chunk/MeshDemandView.hpp"
 namespace perlin {
@@ -294,6 +298,14 @@ namespace perlin {
             }
             tess.SetMaterial(material.opacity, material.fullbright, material.tint);
         };
+        static const LayerKernel layerKernel = []() -> LayerKernel {
+            if (PERLIN_ENV("PERLIN_NO_LAYER_SIMD"))
+                return nullptr;
+            const auto kernel = PickLayerKernel(!PERLIN_ENV("PERLIN_NO_AVX512"));
+            // The row path won on some AVX2 hosts. Leave the wider AVX2
+            // batch opt-in until a local measurement establishes a benefit.
+            return kernel != PickLayerKernel(false) || PERLIN_ENV("PERLIN_LAYER_AVX2") ? kernel : nullptr;
+        }();
         int rebuiltSections = 0, copiedSections = 0;
         for (int y = faceLo; y <= yHi; y++) {
             if ((y == faceLo || (y & 15) == 0)) {
@@ -307,15 +319,31 @@ namespace perlin {
                 rebuiltSections++;
             }
             tess.EnterSection(y >> 4);
+            const bool interior = y > cache.yBase && y < cache.yBase + cache.yRows - 1;
+            VisibleLayer visible;
+            const bool useLayer = layerKernel && interior && !materials && !cache.bubbleColumns;
+            if (useLayer) {
+                const size_t start = static_cast<size_t>(y - cache.yBase) * 324;
+                layerKernel(cache.cells.data() + start, cache.solid.data() + start, visible);
+            }
             uint16_t lastId = 0;
             int lastKind = 0;
             for (int z = 0; z < 16; z++) {
                 const size_t rowIndex = cache.Idx(0, y, z);
-                if (Empty(&cache.liquid[rowIndex]) &&
-                    (Empty(&cache.cells[rowIndex]) ||
-                     (!materials && !cache.bubbleColumns && cache.Buried(y, z))))
-                    continue;
+                const bool dry = Empty(&cache.liquid[rowIndex]);
                 if (textured && !materials && cache.Submerged(y, z))
+                    continue;
+                if (dry && !materials && !cache.bubbleColumns) {
+                    unsigned mask = useLayer ? visible.Row(z) :
+                        ExposedCells(&cache.cells[rowIndex], interior ? &cache.solid[rowIndex] : nullptr);
+                    while (mask) {
+                        const int x = std::countr_zero(mask);
+                        mask &= mask - 1;
+                        mesher.MeshCell(x, y, z, 1);
+                    }
+                    continue;
+                }
+                if (dry && Empty(&cache.cells[rowIndex]))
                     continue;
                 for (int x = 0; x < 16; x++) {
                     const uint16_t here = cache.cells[rowIndex + static_cast<size_t>(x)];

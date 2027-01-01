@@ -102,6 +102,77 @@ namespace perlin::mesh {
         return combined;
     }
 
+    // If a long rectangle cuts a continuous strip into two pieces at
+    // either end, give that end to the strip. Validate every new cell
+    // against its actual anchor, including the shortened stem.
+    template <class Matches>
+    void StitchEnds(RectanglePlan& plan, Matches& matches) {
+        std::array<uint8_t, 256> owner{};
+        const auto mark = [&](unsigned i) {
+            const auto r = plan.rectangles[i];
+            for (int y = 0; y < r.height; ++y)
+                std::fill_n(owner.data() + r.cell + y * 16, r.width, static_cast<uint8_t>(i + 1));
+        };
+        for (unsigned i = 0; i < plan.count; ++i)
+            mark(i);
+        const auto valid = [&](Rectangle r) {
+            for (int y = 0; y < r.height; ++y)
+                for (int x = 0; x < r.width; ++x)
+                    if ((x || y) && !matches(r.cell, r.cell + 16 * y + x, x, y))
+                        return false;
+            return true;
+        };
+        const auto stitch = [&](unsigned i, bool vertical, bool tail) {
+            auto stem = plan.rectangles[i];
+            const int step = vertical ? 16 : 1, across = vertical ? 1 : 16;
+            const int length = vertical ? stem.height : stem.width;
+            const int width = vertical ? stem.width : stem.height;
+            const int side = vertical ? stem.cell % 16 : stem.cell / 16;
+            if (length < 2 || !side || side + width == 16)
+                return;
+            const int end = stem.cell + (tail ? length - 1 : 0) * step;
+            const int left = owner[end - across], right = owner[end + width * across];
+            if (!left || !right || left == right)
+                return;
+            auto band = plan.rectangles[left - 1];
+            const auto other = plan.rectangles[right - 1];
+            const int depth = vertical ? band.height : band.width;
+            if (depth >= length || depth != (vertical ? other.height : other.width))
+                return;
+            const int start = stem.cell + (tail ? length - depth : 0) * step;
+            if (band.cell + (vertical ? band.width : band.height) * across != start ||
+                other.cell != start + width * across)
+                return;
+            if (!tail)
+                stem.cell = static_cast<uint16_t>(stem.cell + depth * step);
+            if (vertical) {
+                stem.height -= band.height;
+                band.width = static_cast<uint8_t>(band.width + width + other.width);
+            } else {
+                stem.width -= band.width;
+                band.height = static_cast<uint8_t>(band.height + width + other.height);
+            }
+            if (!valid(band) || (!tail && !valid(stem)))
+                return;
+            plan.rectangles[i] = stem;
+            plan.rectangles[left - 1] = band;
+            plan.rectangles[right - 1] = {};
+            mark(left - 1);
+        };
+        for (unsigned i = 0; i < plan.count; ++i) {
+            const auto r = plan.rectangles[i];
+            if (r.width > 1 || r.height > 1) {
+                stitch(i, r.height >= r.width, true);
+                stitch(i, r.height >= r.width, false);
+            }
+        }
+        unsigned out = 0;
+        for (unsigned i = 0; i < plan.count; ++i)
+            if (plan.rectangles[i].width)
+                plan.rectangles[out++] = plan.rectangles[i];
+        plan.count = out;
+    }
+
     // Each cell has a unique face. The predicate checks material and exact
     // affine shading continuity from the anchor. Never merge across a gap.
     template <class Matches>
@@ -147,7 +218,7 @@ namespace perlin::mesh {
         unsigned occupied = 0;
         for (uint16_t row : rows)
             occupied += static_cast<unsigned>(std::popcount(row));
-        if (base.count == occupied)
+        if (base.count == occupied || base.count == 2)
             return base;
         // Height-first scan can avoid splitting T-junctions that the
         // width-first scan encounters in a different order.
@@ -161,11 +232,13 @@ namespace perlin::mesh {
             }
         }
         auto better = build(columns, true);
-        // Combining is worthwhile only for irregular, reasonably mergeable
-        // planes, not uniform rectangles or highly fragmented materials.
-        if (combine && occupied >= 32 && std::min(base.count, better.count) <= 96 &&
-            occupied >= std::min(base.count, better.count) * 2)
-            return CombineRectanglePlans(base, better);
-        return better.count < base.count ? better : base;
+        auto best = better.count < base.count ? better : base;
+        if (!combine || best.count <= 2)
+            return best;
+        if (occupied >= 32 && best.count <= 96 && occupied >= best.count * 2)
+            best = CombineRectanglePlans(base, better);
+        if (best.count >= 3 && best.count <= 96 && occupied >= best.count + 3)
+            StitchEnds(best, matches);
+        return best;
     }
 }

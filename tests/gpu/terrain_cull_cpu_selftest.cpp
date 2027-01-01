@@ -49,9 +49,13 @@ namespace {
               int coarseReuse = -1) {
         const gpu::GpuTerrain::DebugView d = terrain.Debug();
         GlobalParams_0 g{};
-        auto* records =
-            const_cast<SectionRecord_0*>(reinterpret_cast<const SectionRecord_0*>(terrain.RecordData()));
-        g.records_0 = {records, terrain.RecordCount()};
+        static_assert(sizeof(TerrainWire_0) == sizeof(gpu::TerrainWire));
+        std::vector<TerrainWire_0> records(terrain.RecordCount());
+        for (size_t i = 0; i < records.size(); ++i) {
+            const auto packed = gpu::TerrainWire::Pack(terrain.RecordData()[i]);
+            std::memcpy(&records[i], &packed, sizeof(packed));
+        }
+        g.records_0 = {records.data(), records.size()};
         std::vector<TerrainTile_0> tiles;
         static_assert(sizeof(TerrainTile_0) == sizeof(gpu::TerrainTile));
         std::span<const gpu::GpuTerrain::Record> data(terrain.RecordData(), terrain.RecordCount());
@@ -140,9 +144,10 @@ namespace {
 // against all 27 camera regions, including sparse and subdivided runs.
 TEST(TerrainCullCpu, SectionCommands) {
     GlobalParams_0 g{};
-    SectionRecord_0 r{};
+    TerrainWire_0 r{};
     r.first_0 = 36;
-    r.maxX_0 = r.maxY_0 = r.maxZ_0 = 16;
+    r.side_0 = r.maxY_0 = 16;
+    r.cave_0 = ~0u;
     g.records_0 = {&r, 1};
     Vector<uint32_t, 2> bucket{0, 32};
     g.buckets_0 = {&bucket, 1};

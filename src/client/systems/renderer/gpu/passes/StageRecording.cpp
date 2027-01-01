@@ -17,6 +17,7 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <conduit/scene_batch.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -372,6 +373,123 @@ fragment float4 overlayDepthFragment() {
             RecordStageViews(list, following[i]);
         }
         list.end_rendering();
+        return count;
+    }
+
+    size_t RenderContext_rhi::PrepareSceneBatch(std::span<const Stage> passes, std::span<ScenePart> parts) {
+        if (!gpu.Settings().parallelSceneRecording || diagnostics::Profile().enabled ||
+            diagnostics::Profile().views || PackRunning() ||
+            javaActive || packActive || CountedIndirect() || gpu.Dev().stats().pipelines_pending ||
+            PERLIN_ENV("PERLIN_SKIP_PIPE"))
+            return 0;
+
+        struct Task {
+            RenderContext_rhi* self;
+            const ViewData* view;
+            std::span<const DrawCall> draws;
+            conduit::rendering_desc pass;
+            bool resume;
+        };
+        const auto record = [](conduit::command_list& cmd, void* context) noexcept {
+            const auto& task = *static_cast<const Task*>(context);
+            const auto& vd = *task.view;
+            const auto& pass = task.pass;
+            if (task.resume) {
+                std::array<conduit::texture_barrier, conduit::max_color_targets + 1> barriers{};
+                size_t n = 0;
+                for (uint32_t c = 0; c < pass.color_count; ++c)
+                    barriers[n++] = {pass.colors[c].texture, conduit::state::color_target,
+                                     conduit::state::color_target, {}};
+                if (pass.depth.texture)
+                    barriers[n++] = {pass.depth.texture, conduit::state::depth_write,
+                                     conduit::state::depth_write, {}};
+                cmd.barrier(std::span(barriers).first(n), {});
+            }
+            cmd.begin_rendering(pass);
+            cmd.set_viewport({static_cast<float>(vd.x), static_cast<float>(vd.y),
+                              static_cast<float>(vd.w), static_cast<float>(vd.h), 0.0f, 1.0f});
+            cmd.set_scissor({static_cast<int32_t>(vd.x), static_cast<int32_t>(vd.y), vd.w, vd.h});
+            task.self->Replay(cmd, task.draws);
+            cmd.end_rendering();
+        };
+
+        conduit::scene_batch batch;
+        std::array<Task, conduit::scene_batch::capacity> tasks{};
+        size_t count = 0, total = 0, largest = 0;
+        const bool linked = gpu.Caps().features.split_frame;
+        bool spatial = false;
+        const size_t workers = 1 + gpu.Settings().recordingWorkers;
+        for (size_t i = 0; i < passes.size(); ++i) {
+            const auto& stage = passes[i];
+            if (stage.kind != Stage::Kind::Pass ||
+                !std::ranges::any_of(stage.views, [](View v) {
+                    return v == View::World || v == View::WorldLate || v == View::Entity ||
+                           v == View::Late || v == View::Hand || v == View::Gui;
+                }))
+                continue;
+            const auto rd = StageDesc(stage);
+            for (uint32_t c = 0; c < rd.color_count; ++c)
+                if (rd.colors[c].resolve)
+                    return 0;
+            const size_t start = count;
+            for (View v : stage.views) {
+                const auto& vd = views[static_cast<size_t>(v)];
+                if (vd.draws.empty())
+                    continue;
+                const bool world = v == View::World || v == View::WorldLate || v == View::Entity ||
+                                   v == View::Late;
+                const bool usePair = linked && world && !stage.toScreen && rd.color_count == 1 &&
+                                     stage.target.w >= 1024 && stage.target.h >= 720;
+                spatial |= usePair;
+                // Split unusually large views too. Clipped subviews rely on
+                // the original scissor reset point and must stay intact.
+                const bool full = !vd.x && !vd.y && vd.w == gpu.TargetWidth() && vd.h == gpu.TargetHeight();
+                const auto draws = std::span<const DrawCall>(vd.draws);
+                const size_t pieces = full && !usePair && draws.size() >= 768
+                                        ? std::min(workers, draws.size() / 384) : 1;
+                for (size_t k = 0; k < pieces; ++k) {
+                    if (count >= parts.size() || count >= tasks.size())
+                        return 0;
+                    const size_t first = draws.size() * k / pieces;
+                    const size_t cost = draws.size() * (k + 1) / pieces - first;
+                    const bool split = count > start;
+                    auto& task = tasks[count];
+                    task = {this, &vd, draws.subspan(first, cost), rd, split && gpu.Api() == conduit::api::vulkan};
+                    task.pass.split_frame = usePair;
+                    if (split) {
+                        auto& previous = tasks[count - 1].pass;
+                        for (uint32_t c = 0; c < rd.color_count; ++c) {
+                            previous.colors[c].store = conduit::store_op::store;
+                            task.pass.colors[c].load = conduit::load_op::load;
+                        }
+                        previous.depth.store = conduit::store_op::store;
+                        task.pass.depth.load = conduit::load_op::load;
+                    }
+                    if (!batch.add({record, &task}, cost))
+                        return 0;
+                    total += cost;
+                    largest = std::max(largest, cost);
+                    parts[count++].stageIndex = i;
+                }
+            }
+        }
+        // Avoid extra list boundaries when virtually all work is in one view.
+        if (!spatial && (count < 2 || total < 192 || total - largest < 32))
+            return 0;
+        for (size_t i = 0; i < count; ++i) {
+            if (i + 1 < count && parts[i + 1].stageIndex == parts[i].stageIndex)
+                continue;
+            parts[i].continuation = gpu.Dev().acquire_command_list(conduit::queue_type::graphics);
+            if (!parts[i].continuation)
+                return 0;
+        }
+        const auto lists = batch.record([&](auto jobs) { return gpu.RecordGraphicsJobs(jobs); });
+        if (lists.empty())
+            return 0;
+        for (size_t i = 0; i < count; ++i)
+            parts[i].draw = lists[i];
+        parallelDrawPasses += count;
+        parallelDrawCommands += total;
         return count;
     }
 

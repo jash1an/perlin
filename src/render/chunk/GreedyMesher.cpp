@@ -1,5 +1,6 @@
 #include "render/chunk/GreedyMesher.hpp"
 
+#include "client/systems/gfx/GreedyJobs.hpp"
 #include <bit>
 
 namespace perlin::render {
@@ -9,12 +10,17 @@ namespace perlin::render {
         stats.faces = mask.faceCount;
         const size_t first = out.size();
         uint32_t keys[16][16];
-        uint16_t rows[16];
+        std::array<uint16_t, 16> rows;
 
         for (int face = 0; face < FaceCount; face++) {
             const int axis = AxisOf(face);
             const auto& vis = mask.vis[static_cast<size_t>(face)];
-            for (int depth = 0; depth < 16; depth++) {
+            unsigned depths = 0;
+            for (const auto column : vis)
+                depths |= column;
+            while (depths) {
+                const int depth = std::countr_zero(depths);
+                depths &= depths - 1;
                 bool any = false;
                 for (int q = 0; q < 16; q++) {
                     uint16_t row = 0;
@@ -33,34 +39,17 @@ namespace perlin::render {
                 }
                 if (!any)
                     continue;
-                for (int q = 0; q < 16; q++) {
-                    while (rows[q]) {
-                        const int p = std::countr_zero(static_cast<unsigned>(rows[q]));
-                        const uint32_t key = keys[q][p];
-                        int w = 1;
-                        while (p + w < 16 && ((rows[q] >> (p + w)) & 1) && keys[q][p + w] == key)
-                            w++;
-                        const uint32_t run = ((1u << w) - 1u) << p;
-                        int h = 1;
-                        while (q + h < 16 && (rows[q + h] & run) == run) {
-                            bool same = true;
-                            for (int i = 0; i < w; i++)
-                                if (keys[q + h][p + i] != key) {
-                                    same = false;
-                                    break;
-                                }
-                            if (!same)
-                                break;
-                            h++;
-                        }
-                        for (int i = 0; i < h; i++)
-                            rows[q + i] = static_cast<uint16_t>(rows[q + i] & ~run);
-                        int x, y, z;
-                        ColumnCoords(axis, p, q, depth, x, y, z);
-                        out.push_back(PackedQuad::Make(x, y, z, w, h, face,
-                                                       static_cast<uint16_t>(key & 0xFFFF),
-                                                       static_cast<uint16_t>(key >> 16)));
-                    }
+                const auto plan = mesh::greedyJobs.Build(rows, [&](int a, int b, int, int) {
+                    return keys[a / 16][a % 16] == keys[b / 16][b % 16];
+                });
+                for (unsigned i = 0; i < plan.count; ++i) {
+                    const auto rect = plan.rectangles[i];
+                    const int p = rect.cell % 16, q = rect.cell / 16;
+                    const uint32_t key = keys[q][p];
+                    int x, y, z;
+                    ColumnCoords(axis, p, q, depth, x, y, z);
+                    out.push_back(PackedQuad::Make(x, y, z, rect.width, rect.height, face,
+                                                   static_cast<uint16_t>(key), static_cast<uint16_t>(key >> 16)));
                 }
             }
         }

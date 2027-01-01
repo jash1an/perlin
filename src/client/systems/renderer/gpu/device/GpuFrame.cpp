@@ -10,6 +10,7 @@
 #include "client/systems/renderer/gpu/device/MetalPresentation.hpp"
 #endif
 #include "util/GamePerformance.hpp"
+#include "util/Env.hpp"
 #include "util/GraphicsDebugger.hpp"
 #include "util/FrameIdSet.hpp"
 #include "client/systems/renderer/gpu/device/SubmissionPlanning.hpp"
@@ -106,6 +107,14 @@ namespace perlin::gpu {
         if (Caps().features.multi_draw_indirect)
             plain = plain | buffer_usage::indirect;
         bd.memory = memory_class::upload;
+        if (!indexOnly && (Api() == api::vulkan || Api() == api::d3d12) &&
+            Caps().features.resizable_bar && Caps().adapter.type == adapter_type::discrete &&
+            SafeModeLevel().load() == 0 && !PERLIN_ENV("PERLIN_NO_BAR_RING")) {
+            const auto budget = device->query_memory_budget();
+            const auto limit = budget.device_budget - budget.device_budget / 5;
+            if (budget.valid && budget.device_usage < limit && bd.size <= limit - budget.device_usage)
+                bd.memory = memory_class::gpu_mappable;
+        }
         bd.name = indexOnly ? "frame index ring" : "frame ring";
         RingChunk ring;
         ring.indexOnly = indexOnly;
@@ -289,6 +298,7 @@ namespace perlin::gpu {
         };
         if (device->lost())
             reportLoss();
+        latency.SubmitStart();
         ReclaimUploadMemory();
         {
             frame::ProfileScope slot(frame::Profiler::DeviceBegin);
@@ -303,6 +313,8 @@ namespace perlin::gpu {
         driverWork.NextFrame();
         if (device->lost())
             reportLoss();
+        if (greedy && ((greedy->Independent() && !ProbeAdapter()) || !greedy->Pump()))
+            greedy.reset();
         RetireForgottenGroups();
         for (const bind_group_handle& g : retiredGroups)
             device->destroy(g);
@@ -471,7 +483,9 @@ namespace perlin::gpu {
             if (firstNativePresent)
                 Log("gpu", "first native Present entered ({})", api_name(settings.api));
 #endif
+            latency.PresentStart();
             swapchain->present();
+            latency.PresentEnd();
 #if defined(_WIN32) && !defined(PERLIN_UWP)
             if (firstNativePresent) {
                 Log("gpu", "first native Present returned ({})", api_name(settings.api));

@@ -11,8 +11,8 @@ namespace perlin::gpu {
         // Two four-level dispatches cover blocks of 256 x 256 pixels.
         // The culler scans every intersecting cell at a capped level.
         // Only omit the tail when even a full-screen query reads <= 64.
-        void LimitToTwoBatches() {
-            constexpr uint32_t keep = 8;
+        void LimitToTwoBatches(bool paired = false) {
+            const uint32_t keep = paired ? 9 : 8;
             if (levels > keep && offsets[keep] - offsets[keep - 1] <= 64) {
                 floats = offsets[keep];
                 levels = keep;

@@ -330,7 +330,12 @@ namespace perlin {
         inputs.packRunning = PackRunning();
         inputs.javaActive = javaActive;
         inputs.javaChainReady = JavaChainReady();
-        const gpu::PostEffects fx = gpu::ChoosePostEffects(inputs);
+        auto fx = gpu::ChoosePostEffects(inputs);
+        // The presentation image stays on node zero. Use the ordinary stock
+        // scene target at the original resolution when no effects are active.
+        if (gpu.Caps().features.split_frame && inputs.hasPostProgram && !inputs.postFailed &&
+            !inputs.packRunning && !inputs.javaActive && !packActive)
+            fx.active = true;
         plan.active = fx.active;
         plan.scaled = fx.scaled;
         plan.temporal = fx.temporal;

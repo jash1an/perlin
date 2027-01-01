@@ -7,7 +7,7 @@ shader = (root / 'src/shaders/slang/programs/terrain_cull.slang').read_text()
 renderer = (root / 'src/client/systems/renderer/gpu/terrain/Culling.cpp').read_text()
 assert 'kOptReuseCoarse = 32u' in shader and 'kOptReuseCoarse = 32u' in renderer
 assert 'occluding && !graphPipeline && !PERLIN_ENV("PERLIN_NO_CULL_COARSE_REUSE")' in renderer
-assert shader.index('if (was == kEarlyRejected)') < shader.index('SectionRecord r = records[i];', shader.index('if (was == kEarlyRejected)'))
+assert shader.index('if (was == kEarlyRejected)') < shader.index('SectionRecord r = unpackSection(records[i]);', shader.index('if (was == kEarlyRejected)'))
 assert 'kEarlyAccepted = 1u' in shader and 'kEarlyRejected = 3u' in shader
 assert '(!alive || previous != kEarlyAccepted)' in shader
 assert shader.index('if (was == next)') < shader.index('visibility[i] = next;')

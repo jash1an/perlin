@@ -464,6 +464,9 @@ namespace perlin {
             s.api = api;
             s.adapterIndex = adapter;
             s.validation = PERLIN_ENV("PERLIN_GPU_VALIDATION") != nullptr;
+            const char* reflex = PERLIN_ENV("PERLIN_REFLEX");
+            s.reflex = reflex && std::string_view(reflex) == "1" && !candidateProbe.candidates.empty() &&
+                       candidateProbe.candidates.front().adapter.vendor_id == conduit::vendor_id::nvidia;
 
             s.offscreen = surface->IsHeadless() || PERLIN_ENV("PERLIN_OFFSCREEN") != nullptr;
             s.window = {native.window, native.display, native.wayland};
@@ -518,10 +521,11 @@ namespace perlin {
             s.asyncFreshUploads = advancedQueues;
             s.asyncLiveUploads = advancedQueues;
             s.parallelUploads = advancedQueues && system.logical_cores >= 6;
-            // Command recording can use a single helper on four cores without
-            // also enabling the independent upload pool workload.
-            s.recordingWorkers = system.logical_cores >= 8 ? 3u : system.logical_cores >= 6 ? 2u : 1u;
-            s.parallelSceneRecording = advancedQueues && system.logical_cores >= 4 && !system.mobile() &&
+            // Reserve two helpers for substantial scenes on high-tier desktop adapters.
+            const uint32_t fast = system.performance_cores ? system.performance_cores : system.logical_cores;
+            s.recordingWorkers = fast >= 8 ? 3u : fast >= 4 && system.logical_cores >= 6 ? 2u : 1u;
+            s.parallelSceneRecording = advancedQueues && selected.tier >= conduit::tier::high &&
+                                       system.logical_cores >= 6 && !system.mobile() && !system.browser() &&
                                        !PERLIN_ENV("PERLIN_NO_PARALLEL_SCENE");
             s.asyncTerrainCompute = s.allowAsyncCompute && !diagnostics::Profile().views;
             settings = s;

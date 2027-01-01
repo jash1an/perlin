@@ -38,6 +38,17 @@ namespace perlin {
                 java->ready = true;
                 return;
             }
+            if (const auto worn = login.Profile().textures; !worn.skin.empty()) {
+                std::vector<uint8_t> png;
+                Texture picture;
+                if (perlin::java::DownloadTexture(worn.skin, png) &&
+                    LoadTextureMemory(png.data(), png.size(), picture)) {
+                    std::lock_guard lock(java->mutex);
+                    java->skin = std::move(picture);
+                    java->slim = worn.slim;
+                    ++java->skinSerial;
+                }
+            }
             auto owned = login.Capes();
             std::stable_sort(owned.begin(), owned.end(), [](const auto& l, const auto& r) {
                 return l.active && !r.active;
@@ -87,21 +98,36 @@ namespace perlin {
         const bool accepted = tasks.Run([java, authPath, change = std::move(change)] {
             services::JavaLogin login(authPath);
             std::string error;
+            const auto failed = [&java](const std::string& why) {
+                Log("wardrobe", "{}", why);
+                std::lock_guard lock(java->mutex);
+                java->notice = why;
+                java->uploadedSkin.clear(); // the next try sends it again
+            };
             if (!login.SignInSaved(error)) {
-                Log("wardrobe", "Java profile: {}", error);
+                failed("Java sign-in failed: " + error);
                 return;
             }
             const auto profile = login.Profile();
             if (change.uploadSkin && change.skinPath.empty()) {
                 if (!perlin::java::ResetSkin(profile, error))
-                    Log("wardrobe", "{}", error);
+                    failed(error);
             } else if (change.uploadSkin) {
                 std::ifstream file(change.skinPath, std::ios::binary);
                 std::vector<uint8_t> png((std::istreambuf_iterator<char>(file)), {});
-                if (png.empty() || !perlin::java::UploadSkin(profile, png, change.slim, error))
-                    Log("wardrobe", "{}", error);
-                else
+                Texture picture;
+                if (!LoadTextureMemory(png.data(), png.size(), picture)) {
+                    failed("Could not read the skin for the Java account");
+                } else if (!perlin::java::UploadSkin(profile, png, change.slim, error)) {
+                    failed(error);
+                } else {
                     Log("wardrobe", "Java skin uploaded; servers show it from your next join");
+                    std::lock_guard lock(java->mutex);
+                    java->skin = std::move(picture);
+                    java->slim = change.slim;
+                    ++java->skinSerial;
+                    java->notice = "Java skin set, join again to see it";
+                }
             }
             if (change.capeChanged && (change.javaCape || change.hideCape)) {
                 if (!perlin::java::SetActiveCape(profile, change.capeId, error))

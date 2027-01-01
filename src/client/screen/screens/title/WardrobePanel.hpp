@@ -203,6 +203,8 @@ namespace perlin::screen::wardrobe_ui {
             return {list.x + list.w - 118, tools[1].y + 20 + i * 18, 118, 18};
         }
     };
+    // Mojang may write the picture again, so colours that nobody sees and a few pixels do not count.
+    bool SameSkin(const Texture& a, const Texture& b);
     inline bool JavaSize(int width, int height) {
         return width == 64 && (height == 32 || height == 64);
     }

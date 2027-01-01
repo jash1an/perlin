@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <utility>
 #include "util/FileIo.hpp"
 #include "client/ui/TextFieldRuns.hpp"
 #include "client/ui/TextEdit.hpp"
@@ -211,6 +212,33 @@ namespace perlin::screen {
         RenderCard("skin:default", &steve.pixels, steve.width, steve.height, false, nullptr, 0, 0, -32.0f);
     }
 
+    std::string WardrobeController::JavaSkinFile(bool slim) const {
+        if (!state.skin.empty())
+            return state.skin;
+        const auto root = deps.uiAssets.VanillaRoot();
+        return root.empty() ? std::string()
+                            : root + (slim ? "/textures/entity/alex.png" : "/textures/entity/steve.png");
+    }
+
+    bool WardrobeController::SkinOffJava() {
+        if (!state.java)
+            return false;
+        const bool slim = state.skin.empty() ? deps.options.slimArms : SlimOf(state.skin);
+        std::lock_guard lock(state.java->mutex);
+        if (!state.java->skin.width)
+            return false;
+        const std::string key =
+            state.skin + "|" + std::to_string(slim) + "|" + std::to_string(state.java->skinSerial);
+        if (key != state.javaSkinKey) {
+            state.javaSkinKey = key;
+            Texture worn;
+            state.offJava = LoadTexture(JavaSkinFile(slim), worn) &&
+                            wardrobe_ui::JavaSize(worn.width, worn.height) &&
+                            (slim != state.java->slim || !wardrobe_ui::SameSkin(worn, state.java->skin));
+        }
+        return state.offJava;
+    }
+
     bool WardrobeController::Commit() {
         Options& options = deps.options;
         SkinConfig cfg = MakeSkinConfig(state.skin, state.cape, state.slim);
@@ -263,22 +291,19 @@ namespace perlin::screen {
             const std::string skinKey =
                 options.skin + "|" + std::to_string(stamp) + "|" + std::to_string(appliedSlim ? 1 : 0);
             bool uploadSkin = false, capeChanged = false;
+            const bool offJava = SkinOffJava();
+            if (!javaCompatible)
+                state.panel.message = "Java only takes 64x64 skins";
             {
                 std::lock_guard lock(state.java->mutex);
-                uploadSkin = javaCompatible && state.java->uploadedSkin != skinKey;
+                uploadSkin = javaCompatible && (offJava || state.java->uploadedSkin != skinKey);
                 if (uploadSkin)
                     state.java->uploadedSkin = skinKey;
                 capeChanged = (hideCape || javaCape) && state.java->baseCape != options.cape;
                 state.java->baseCape = options.cape;
             }
-            std::string skinPath = options.skin;
             // A Java reset chooses the UUID's default, not necessarily the selected model.
-            if (uploadSkin && skinPath.empty()) {
-                const auto root = deps.uiAssets.VanillaRoot();
-                if (!root.empty())
-                    skinPath =
-                        root + (appliedSlim ? "/textures/entity/alex.png" : "/textures/entity/steve.png");
-            }
+            const std::string skinPath = JavaSkinFile(appliedSlim);
             const bool slim = appliedSlim;
             const std::string authPath = state.java->authPath;
             auto java = state.java;
@@ -865,8 +890,17 @@ namespace perlin::screen {
         v.model = state.slim.contains(state.skin) ? (v.slim ? 2 : 1) : 0;
         const bool outfitChanged = state.skin != options.skin || state.cape != p.baseCape ||
                                    state.slim != options.skinSlim || state.modelChanged;
-        v.dirty =
-            outfitChanged || options.wardrobeNames != p.names || options.wardrobeFavorites != p.favorites;
+        // A skin that was chosen on Bedrock, or whose upload failed, can still go to the Java account.
+        const bool offJava = !outfitChanged && SkinOffJava();
+        if (state.java) {
+            std::lock_guard lock(state.java->mutex);
+            if (!state.java->notice.empty())
+                p.message = std::exchange(state.java->notice, {});
+        }
+        if (offJava && p.message.empty())
+            p.message = "Not on your Java account yet";
+        v.dirty = outfitChanged || offJava || options.wardrobeNames != p.names ||
+                  options.wardrobeFavorites != p.favorites;
         const auto query = settings::Fold(p.search);
         const Row* active = nullptr;
         for (const auto& entry : state.collection) {
@@ -1056,7 +1090,7 @@ namespace perlin::screen {
                 if (v.dirty || hit(l.footer[2])) {
                     options.wardrobeFavorites = p.favorites;
                     options.wardrobeNames = p.names;
-                    if (outfitChanged) {
+                    if (outfitChanged || (offJava && hit(l.footer[1]))) {
                         if (!Commit())
                             return Outcome::Stay;
                         p.baseCape = state.cape;

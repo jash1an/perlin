@@ -1,10 +1,29 @@
 #include "WardrobePanel.hpp"
+#include <algorithm>
 #include "client/ui/PanelText.hpp"
 #include "client/ui/TextFieldRuns.hpp"
 #include "client/ui/TextEdit.hpp"
 #include "client/systems/i18n/Lang.hpp"
 
 namespace perlin::screen::wardrobe_ui {
+    bool SameSkin(const Texture& a, const Texture& b) {
+        const size_t bytes = static_cast<size_t>(a.width) * static_cast<size_t>(a.height) * 4;
+        if (a.width != b.width || a.height != b.height || a.pixels.size() < bytes || b.pixels.size() < bytes)
+            return false;
+        size_t different = 0;
+        for (int y = 0; y < a.height; ++y)
+            for (int x = 0; x < a.width; ++x) {
+                const size_t at = (static_cast<size_t>(y) * static_cast<size_t>(a.width) + x) * 4;
+                const auto *p = a.pixels.data() + at, *q = b.pixels.data() + at;
+                // The game draws the head and the body without transparency.
+                const bool solid =
+                    (y < 16 && x < 32) || (y >= 16 && y < 32) || (y >= 48 && x >= 16 && x < 48);
+                const bool shownA = solid || p[3] > 0, shownB = solid || q[3] > 0;
+                different += shownA != shownB || (shownA && !std::equal(p, p + 3, q));
+            }
+        return different * 100 <= bytes / 4;
+    }
+
     ui::SceneDoc Draw(int w, int h, const Layout& l, const Panel& p, const View& v,
                       const std::string& preview) {
         using namespace ui;

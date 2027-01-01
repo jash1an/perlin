@@ -67,6 +67,9 @@ namespace perlin::screen {
         void EnsureCape(const std::string& path);
         void EnsureDefaultCards();
         bool Commit();
+        // The file that a Java account gets for the chosen skin. The default has one too.
+        std::string JavaSkinFile(bool slim) const;
+        bool SkinOffJava();
         void StartJava();
         Cards BuildCards(const std::string& defaultName);
         ui::WardrobeLayout LayoutFor(const Cards& cards) const;

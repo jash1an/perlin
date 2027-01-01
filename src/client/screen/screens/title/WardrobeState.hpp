@@ -3,6 +3,7 @@
 #include "client/systems/attachable/Geometry.hpp"
 #include "client/systems/resources/SkinDownload.hpp"
 #include "client/systems/resources/SkinLoader.hpp"
+#include "client/systems/resources/TextureLoader.hpp"
 
 #include <memory>
 #include <mutex>
@@ -24,6 +25,11 @@ namespace perlin::screen {
         };
         std::vector<Cape> capes;
         std::string activeId, uploadedSkin, baseCape;
+        // The skin that the account really wears. Without a picture it is not known.
+        Texture skin;
+        bool slim = false;
+        unsigned skinSerial = 0;
+        std::string notice; // for the player, once
     };
     struct JavaWardrobeChange {
         std::string skinPath, capeId;
@@ -52,6 +58,9 @@ namespace perlin::screen {
         // The chosen skin keeps its name but has another model than the one that is worn.
         bool modelChanged = false;
         std::map<std::string, bool> slim;
+        // Whether the worn skin is another than the one of the Java account, and for what that was found out.
+        std::string javaSkinKey;
+        bool offJava = false;
         LoadedSkin previewLoaded;
         attachable::GeometryLibrary previewModel;
     };

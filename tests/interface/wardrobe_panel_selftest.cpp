@@ -234,3 +234,27 @@ TEST(WardrobePanel, CapeThumbnail) {
     EXPECT_EQ(crop.pixels[0], 42);
     EXPECT_TRUE(CapeThumbnail({}, 64, 32).pixels.empty());
 }
+
+TEST(WardrobePanel, TellsSkinsApart) {
+    using perlin::screen::wardrobe_ui::SameSkin;
+    perlin::Texture skin{64, 64, std::vector<unsigned char>(64 * 64 * 4, 255)};
+    const auto pixel = [](perlin::Texture& picture, int x, int y) {
+        return picture.pixels.data() + (y * 64 + x) * 4;
+    };
+    auto other = skin;
+    EXPECT_TRUE(SameSkin(skin, other));
+    // The face is drawn solid, so its transparency does not count. A colour that nobody sees does not either.
+    for (int i = 0; i < 64; ++i)
+        pixel(other, 8 + i % 8, 8 + i / 8)[3] = 0;
+    for (int i = 0; i < 100; ++i)
+        for (auto* picture : {&skin, &other})
+            pixel(*picture, 32 + i % 32, i / 32)[3] = 0;
+    for (int i = 0; i < 100; ++i)
+        pixel(other, 32 + i % 32, i / 32)[0] = 9;
+    EXPECT_TRUE(SameSkin(skin, other));
+    for (int i = 0; i < 64; ++i)
+        pixel(other, 8 + i % 8, 8 + i / 8)[0] = 9;
+    EXPECT_FALSE(SameSkin(skin, other)) << "another face";
+    other.height = 32;
+    EXPECT_FALSE(SameSkin(skin, other));
+}

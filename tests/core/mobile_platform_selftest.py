@@ -22,7 +22,8 @@ assert "installer.abandonSession(id)" in activity
 assert "OpenableColumns.DISPLAY_NAME" in activity
 assert "visible.bottom - location[1]" in activity
 created = activity.split("public void surfaceCreated(", 1)[1].split("}", 1)[0]
-assert "requestGameFrameRate(" in created and "surface.setFrameRate(" in activity
+rate = (android / "java/io/perlin/client/ScreenRate.java").read_text()
+assert "screenRate.ask(" in created and "surface.setFrameRate(" in rate
 assert 'dialog.setContentView(R.layout.eula_dialog)' in activity
 assert 'messageboxSelection[0] = choice' in activity and 'messageboxSelection.notifyAll()' in activity
 layout = ET.parse(android / "res/layout/eula_dialog.xml").getroot()

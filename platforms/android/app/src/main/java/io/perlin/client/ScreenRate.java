@@ -63,7 +63,7 @@ final class ScreenRate {
 
     private void prefer(int mode, float rate) {
         if (Build.VERSION.SDK_INT >= 35)
-            activity.getWindow().setFrameRatePowerSavingBalanced(false);
+            activity.getWindow().setFrameRatePowerSavingsBalanced(false);
         WindowManager.LayoutParams params = activity.getWindow().getAttributes();
         if (params.preferredDisplayModeId == mode && params.preferredRefreshRate == rate)
             return;

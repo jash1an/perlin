@@ -761,6 +761,13 @@ namespace perlin {
         }
     }
 
+    void java::WorldActions::HurrySkin(const std::string& uuid) {
+        auto& queue = game.javaPlay.skinQueue;
+        const auto waiting = std::ranges::find(queue, uuid, &PlayState::SkinRequest::uuid);
+        if (waiting != queue.end())
+            std::rotate(queue.begin(), waiting, waiting + 1);
+    }
+
     void java::WorldActions::PumpSkins() {
         auto& play = game.javaPlay;
         const int provider = game.Connection().capeProvider.load();
@@ -843,7 +850,9 @@ namespace perlin {
                 return !job.preview;
             });
         };
-        while (loadingSkins() < 8 && play.skinJobs.size() < 24 && !play.skinQueue.empty()) {
+        constexpr int mostSkins = 12;
+        constexpr size_t mostJobs = 32;
+        while (loadingSkins() < mostSkins && play.skinJobs.size() < mostJobs && !play.skinQueue.empty()) {
             auto request = std::move(play.skinQueue.front());
             play.skinQueue.pop_front();
             const auto current = play.skinRequests.find(request.uuid);

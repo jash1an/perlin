@@ -2,17 +2,24 @@
 #include "client/systems/multiplayer/bedrock/GameSession.hpp"
 #include "client/systems/multiplayer/bedrock/handlers/HandlerSupport.hpp"
 #include "client/systems/multiplayer/java/shared/JavaSkins.hpp"
+#include "client/systems/resources/JavaTextureFiles.hpp"
 #include "network/Stream.hpp"
 #include "ItemFixtures.hpp"
 #include "MovementProtocolFixtures.hpp"
 #include "network/bedrock/PacketHeader.hpp"
+#include "util/EnvVar.hpp"
 #include "util/Json.hpp"
+#include "../support/SavedEnvironment.hpp"
+#include "../support/TempDirectory.hpp"
 
 #include <gtest/gtest.h>
 #include <stb_image_write.h>
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
+#include <filesystem>
 #include <future>
+#include <iterator>
 #include <limits>
 #include <utility>
 
@@ -186,6 +193,42 @@ namespace perlin::test::handler {
             play.skinQueue.clear(); // it was loaded, and other players took its place in the cache
             session.javaWorld.QueueSkin("first", textures);
             EXPECT_EQ(play.skinQueue.size(), 1u);
+        }
+
+        TEST(PlayerDispatch, JavaSkinsOfPlayersInSightComeFirst) {
+            java::GameSession session(java::Version::Release189);
+            auto& play = MovementProtocolTestAccess::JavaPlay(session);
+            for (const char* uuid : {"a", "b", "c"})
+                session.javaWorld.QueueSkin(uuid, {.skin = std::string("/texture/") + uuid});
+            session.javaWorld.HurrySkin("c");
+            session.javaWorld.HurrySkin("nobody");
+            ASSERT_EQ(play.skinQueue.size(), 3u);
+            EXPECT_EQ(play.skinQueue[0].uuid, "c");
+            EXPECT_EQ(play.skinQueue[1].uuid, "a");
+            EXPECT_EQ(play.skinQueue[2].uuid, "b");
+        }
+
+        TEST(PlayerDispatch, JavaTexturesStayOnTheDisk) {
+            namespace fs = std::filesystem;
+            const test::SavedEnvironment environment{"PERLIN_DATA_DIR"};
+            const test::TempDirectory data;
+            ASSERT_TRUE(env::Set("PERLIN_DATA_DIR", data.Path().string()));
+            const std::string path = "/texture/" + std::string(64, 'a');
+            EXPECT_EQ(javatextures::Load(path), "");
+            javatextures::Keep(path, "picture");
+            EXPECT_EQ(javatextures::Load(path), "picture");
+            javatextures::Keep("/texture/../../escape", "picture");
+            EXPECT_EQ(std::distance(fs::directory_iterator(javatextures::Folder()), {}), 1);
+
+            const std::string old = "/texture/" + std::string(64, 'b');
+            javatextures::Keep(old, "old");
+            fs::last_write_time(javatextures::Folder() / (std::string(64, 'b') + ".png"),
+                                fs::file_time_type::clock::now() - std::chrono::hours(1));
+            javatextures::Prune(javatextures::Folder(), 1);
+            EXPECT_EQ(javatextures::Load(old), "");
+            EXPECT_EQ(javatextures::Load(path), "picture");
+            javatextures::Forget(path);
+            EXPECT_EQ(javatextures::Load(path), "");
         }
 
         TEST(PlayerDispatch, JavaCapeServicesAreAskedInOrder) {

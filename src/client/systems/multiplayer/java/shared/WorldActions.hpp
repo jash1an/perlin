@@ -43,6 +43,8 @@ namespace perlin::java {
         void ApplyMetadata(uint64_t eid, const std::vector<java::ActorField>& fields,
                            const entity::Entity* actor);
         void QueueSkin(const std::string& uuid, const java::Textures& textures);
+        // A player who appears comes before the rest of the player list.
+        void HurrySkin(const std::string& uuid);
         void PumpSkins();
         bool ReadColumn(java::Reader& in, int x, int z, uint16_t mask, bool sky, bool full,
                         const java::v1122::Column* modern = nullptr);

@@ -1,17 +1,52 @@
 #include "client/systems/multiplayer/java/shared/JavaSkins.hpp"
 #include "client/systems/resources/TextureLoader.hpp"
 #include "client/systems/resources/SkinLoader.hpp"
+#include "client/systems/resources/JavaTextureFiles.hpp"
 #include "network/http/Http.hpp"
+#include "network/http/Session.hpp"
 #include <algorithm>
 #include <list>
 #include <mutex>
 #include <unordered_map>
+#include <vector>
 namespace perlin::java {
     namespace {
         // Worth another try: the server did not answer, or asked for patience.
         bool Temporary(const http::Response& response) {
             return response.status == 0 || response.status == 408 || response.status == 429 ||
                    response.status >= 500;
+        }
+
+        // A lobby brings a hundred skins at once. Connections stay open between them, which saves the
+        // three round trips that a new one needs before it can ask.
+        http::Response RequestTexture(const std::string& path) {
+#ifdef __EMSCRIPTEN__
+            // The browser keeps its own.
+            return http::Request("textures.minecraft.net", 443, true, "GET", path, {}, {}, {}, 8);
+#else
+            static std::mutex mutex;
+            // Not destroyed, a download can still run when the program ends.
+            static auto& idle = *new std::vector<std::unique_ptr<http::Session>>;
+            constexpr size_t mostIdle = 8;
+            std::unique_ptr<http::Session> session;
+            {
+                std::lock_guard lock(mutex);
+                if (!idle.empty()) {
+                    session = std::move(idle.back());
+                    idle.pop_back();
+                }
+            }
+            if (!session)
+                session = std::make_unique<http::Session>(http::Session::Use::Ping);
+            auto response = session->Request("textures.minecraft.net", 443, true, "GET", path, {}, {},
+                                             {{"User-Agent", "Perlin"}}, 8);
+            if (response.status != 0) {
+                std::lock_guard lock(mutex);
+                if (idle.size() < mostIdle)
+                    idle.push_back(std::move(session));
+            }
+            return response;
+#endif
         }
 
         // Returns the picture of a MinecraftCapes profile.
@@ -85,8 +120,8 @@ namespace perlin::java {
 
     bool ReadProviderCape(const std::string& bytes, Texture& image,
                           std::shared_ptr<const std::vector<uint8_t>>& frames) {
-        if (bytes.size() < 33 || bytes.size() > 3 * 1024 * 1024 ||
-            !bytes.starts_with("\x89PNG\r\n\x1a\n") || bytes.compare(12, 4, "IHDR") != 0)
+        if (bytes.size() < 33 || bytes.size() > 3 * 1024 * 1024 || !bytes.starts_with("\x89PNG\r\n\x1a\n") ||
+            bytes.compare(12, 4, "IHDR") != 0)
             return false;
         const auto* png = reinterpret_cast<const unsigned char*>(bytes.data());
         if (png[16] || png[17] || png[20] || png[21])
@@ -152,13 +187,20 @@ namespace perlin::java {
                     return true;
                 }
             }
-            const auto response =
-                http::Request("textures.minecraft.net", 443, true, "GET", path, {}, {}, {}, 8);
-            if (response.status != 200 || !ValidTexturePng(response.body, cape) ||
-                !LoadTextureMemory(reinterpret_cast<const unsigned char*>(response.body.data()),
-                                   response.body.size(), image)) {
-                retry = retry || Temporary(response);
-                return false;
+            const auto read = [&](const std::string& png) {
+                return ValidTexturePng(png, cape) &&
+                       LoadTextureMemory(reinterpret_cast<const unsigned char*>(png.data()), png.size(),
+                                         image);
+            };
+            if (const std::string kept = javatextures::Load(path); kept.empty() || !read(kept)) {
+                if (!kept.empty())
+                    javatextures::Forget(path);
+                const auto response = RequestTexture(path);
+                if (response.status != 200 || !read(response.body)) {
+                    retry = retry || Temporary(response);
+                    return false;
+                }
+                javatextures::Keep(path, response.body);
             }
             {
                 std::lock_guard lock(mutex);
@@ -207,7 +249,8 @@ namespace perlin::java {
         }
         // A published skin is immutable. Adding a cape gets a new appearance
         // serial so the renderer rebuilds the layers for it.
-        const bool hasPreview = (!textures.capeOverride.empty() || !textures.cape.empty()) && !data->skinRgba.empty();
+        const bool hasPreview =
+            (!textures.capeOverride.empty() || !textures.cape.empty()) && !data->skinRgba.empty();
         skinReady.set_value(hasPreview ? data : nullptr);
         std::shared_ptr<const std::vector<uint8_t>> frames;
         const bool provider = ProviderCapes(textures.capeOverride, cape, frames, retry);

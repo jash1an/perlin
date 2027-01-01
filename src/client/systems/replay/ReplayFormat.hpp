@@ -131,7 +131,12 @@ namespace perlin::replay {
         std::map<uint64_t, Entry> localActors;
         std::map<std::pair<uint32_t, uint64_t>, Entry> latest;
         std::map<uint32_t, Entry> singletons;
+        std::deque<Entry> hud; // the boss bars, and the scoreboard since it was empty the last time
+        std::set<std::string> objectives;
+        size_t hudBytes = 0;
         void DropEntity(uint64_t id);
+        void DropJoined(const std::function<bool(const Entry&)>& drop);
+        void FollowHud(const Entry& entry);
     };
 
     class Recorder {

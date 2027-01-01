@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <optional>
 
 #include <miniz.h>
 
@@ -51,6 +52,10 @@ namespace perlin::replay {
             kPlayerList = 63,
             kPlayerSkin = 93,
             kLevelChunk = 58,
+            kBossEvent = 74,
+            kRemoveObjective = 106,
+            kSetDisplayObjective = 107,
+            kSetScore = 108,
             kGameRulesChanged = 72,
             kResourcePackDataInfo = 82,
             kResourcePackChunkData = 83,
@@ -81,6 +86,36 @@ namespace perlin::replay {
             out = (v >> 1) ^ (~(v & 1) + 1);
             return true;
         }
+        bool ReadText(const std::vector<uint8_t>& b, size_t& pos, std::string& out) {
+            uint64_t length;
+            if (!ReadVarU(b, pos, length) || length > b.size() - pos)
+                return false;
+            out.assign(b.begin() + static_cast<long>(pos), b.begin() + static_cast<long>(pos + length));
+            pos += static_cast<size_t>(length);
+            return true;
+        }
+        struct ActorIds {
+            uint64_t unique = 0, runtime = 0;
+        };
+        // Of a packet that adds an actor. That of a player has no unique number.
+        std::optional<ActorIds> AddedActor(uint32_t id, const std::vector<uint8_t>& body) {
+            ActorIds out;
+            size_t pos = 0;
+            if (id == kAddActor || id == kAddItemActor) {
+                if (ReadZigZag(body, pos, out.unique) && ReadVarU(body, pos, out.runtime))
+                    return out;
+            } else if (id == kAddPlayer) {
+                constexpr size_t kUuidBytes = 16;
+                pos = kUuidBytes;
+                std::string name;
+                if (body.size() > kUuidBytes && ReadText(body, pos, name) &&
+                    ReadVarU(body, pos, out.runtime)) {
+                    out.unique = out.runtime;
+                    return out;
+                }
+            }
+            return std::nullopt;
+        }
         void PutU32(std::vector<uint8_t>& o, uint32_t v) {
             for (int i = 0; i < 4; i++)
                 o.push_back(static_cast<uint8_t>(v >> (8 * i)));
@@ -100,6 +135,7 @@ namespace perlin::replay {
         constexpr uint32_t kRecordingFlushMs = 15000;
         constexpr size_t kChunkByteCap = 384u << 20;
         constexpr size_t kListByteCap = 24u << 20;
+        constexpr size_t kHudByteCap = 1u << 20;
         constexpr size_t kBlockUpdateCap = 120000;
         constexpr uint64_t kActorUpdateStride = 131;
         constexpr uint32_t kActorUpdates[] = {kSetActorData,   kMobEffect,         kUpdateAttributes,
@@ -322,6 +358,43 @@ namespace perlin::replay {
         localActors.clear();
         latest.clear();
         singletons.clear();
+        hud.clear();
+        objectives.clear();
+        hudBytes = 0;
+    }
+
+    void StateCache::DropJoined(const std::function<bool(const Entry&)>& drop) {
+        std::erase_if(join, [&](const Entry& entry) {
+            if (!drop(entry))
+                return false;
+            joinBytes -= entry.body.size();
+            return true;
+        });
+    }
+
+    // Called for the packets of the join as well.
+    void StateCache::FollowHud(const Entry& entry) {
+        size_t pos = 0;
+        std::string slot, objective;
+        if (entry.id == kSetDisplayObjective) {
+            if (ReadText(entry.body, pos, slot) && ReadText(entry.body, pos, objective))
+                objectives.insert(objective);
+        } else if (entry.id == kRemoveObjective && ReadText(entry.body, pos, objective)) {
+            objectives.erase(objective);
+            if (!objectives.empty())
+                return;
+            const auto scoreboard = [](const Entry& known) {
+                return known.id == kSetDisplayObjective || known.id == kSetScore ||
+                       known.id == kRemoveObjective;
+            };
+            DropJoined(scoreboard);
+            std::erase_if(hud, [&](const Entry& known) {
+                if (!scoreboard(known))
+                    return false;
+                hudBytes -= known.body.size();
+                return true;
+            });
+        }
     }
 
     void StateCache::DropEntity(uint64_t id) {
@@ -402,6 +475,10 @@ namespace perlin::replay {
             case kGameRulesChanged:
             case kNetworkChunkPublisher:
             case kPlayStatus:
+            case kBossEvent:
+            case kRemoveObjective:
+            case kSetDisplayObjective:
+            case kSetScore:
                 break;
             default:
                 return;
@@ -430,6 +507,7 @@ namespace perlin::replay {
         if (!joined) {
             joinBytes += body.size();
             store(join.emplace_back());
+            FollowHud(Entry(join.back()));
             if (id == kPlayStatus && body.size() >= 4 && body[3] == kPlayerSpawn)
                 joined = true;
             else if (id == kLevelChunk || id == kSubChunk || id == kNetworkChunkPublisher)
@@ -456,13 +534,9 @@ namespace perlin::replay {
             std::erase_if(latest, [](const auto& update) {
                 return update.first != kSelectedSlot;
             });
-            for (size_t i = 0; i < join.size();) {
-                if (join[i].id == kLevelChunk || join[i].id == kSubChunk) {
-                    joinBytes -= join[i].body.size();
-                    join.erase(join.begin() + static_cast<long>(i));
-                } else
-                    i++;
-            }
+            DropJoined([](const Entry& entry) {
+                return entry.id == kLevelChunk || entry.id == kSubChunk;
+            });
             store(singletons[id]);
             return;
         case kLevelChunk: {
@@ -511,25 +585,11 @@ namespace perlin::replay {
             }
             return;
         case kAddActor:
-        case kAddItemActor: {
-            uint64_t unique = 0, runtime = 0;
-            if (!ReadZigZag(body, pos, unique) || !ReadVarU(body, pos, runtime))
-                return;
-            store(entities[runtime], unique, runtime);
+        case kAddItemActor:
+        case kAddPlayer:
+            if (const auto ids = AddedActor(id, body))
+                store(entities[ids->runtime], ids->unique, ids->runtime);
             return;
-        }
-        case kAddPlayer: {
-            constexpr size_t kUuidBytes = 16;
-            pos = kUuidBytes;
-            uint64_t nameLen = 0, runtime = 0;
-            if (body.size() < kUuidBytes + 1 || !ReadVarU(body, pos, nameLen))
-                return;
-            pos += static_cast<size_t>(nameLen);
-            if (!ReadVarU(body, pos, runtime))
-                return;
-            store(entities[runtime], runtime, runtime);
-            return;
-        }
         case kRemoveActor: {
             uint64_t unique = 0;
             if (!ReadZigZag(body, pos, unique))
@@ -540,8 +600,24 @@ namespace perlin::replay {
                     doomed.push_back(runtimeId);
             for (uint64_t runtimeId : doomed)
                 DropEntity(runtimeId);
+            DropJoined([&](const Entry& entry) {
+                const auto ids = AddedActor(entry.id, entry.body);
+                return ids && (ids->unique == unique || ids->runtime == unique);
+            });
             return;
         }
+        case kBossEvent:
+        case kRemoveObjective:
+        case kSetDisplayObjective:
+        case kSetScore:
+            hudBytes += body.size();
+            store(hud.emplace_back());
+            FollowHud(Entry(hud.back()));
+            while (hudBytes > kHudByteCap && hud.size() > 1) {
+                hudBytes -= hud.front().body.size();
+                hud.pop_front();
+            }
+            return;
         case kSetActorData:
         case kMobEffect:
         case kUpdateAttributes:
@@ -608,6 +684,8 @@ namespace perlin::replay {
             if (id != kChangeDimension)
                 add(entry);
         for (const Entry& entry : playerLists)
+            add(entry);
+        for (const Entry& entry : hud)
             add(entry);
         // Preserve packet order within each phase. Block updates follow
         // their chunks, and actor state follows the corresponding spawns.

@@ -122,6 +122,46 @@ TEST(Replay, StateCacheForgetsTheUpdatesOfAnActorThatLeft) {
     EXPECT_EQ(updates, (std::vector<uint8_t>{1, 1, 1, 3, 3, 3}));
 }
 
+TEST(Replay, StateCacheFollowsTheScoreboard) {
+    constexpr uint32_t removeObjective = 106, display = 107, score = 108, boss = 74;
+    const std::vector<uint8_t> shown = {1, 's', 1, 'a', 0}, other = {1, 's', 1, 'b', 0};
+    StateCache cache;
+    cache.OnToClient(display, shown);
+    cache.OnToClient(score, {1});
+    cache.OnToClient(2, {0, 0, 0, 3});
+    cache.OnToClient(score, {2});
+    cache.OnToClient(boss, {9});
+    const auto state = [&] {
+        std::vector<std::vector<uint8_t>> out;
+        for (const Record& r : snapshotRecords(cache))
+            if (r.id == display || r.id == score || r.id == removeObjective || r.id == boss)
+                out.push_back(r.body);
+        return out;
+    };
+    using Bodies = std::vector<std::vector<uint8_t>>;
+    EXPECT_EQ(state(), (Bodies{shown, {1}, {2}, {9}}));
+    cache.OnToClient(display, other);
+    cache.OnToClient(removeObjective, {1, 'a'});
+    EXPECT_EQ(state(), (Bodies{shown, {1}, {2}, {9}, other, {1, 'a'}})) << "the other one is still there";
+    cache.OnToClient(removeObjective, {1, 'b'});
+    EXPECT_EQ(state(), (Bodies{{9}})) << "an empty scoreboard has no past";
+    cache.OnToClient(display, shown);
+    EXPECT_EQ(state(), (Bodies{{9}, shown}));
+}
+
+TEST(Replay, StateCacheForgetsAnActorOfTheJoinThatLeft) {
+    StateCache cache;
+    cache.OnToClient(13, {2, 1, 0});
+    cache.OnToClient(13, {4, 2, 0});
+    cache.OnToClient(2, {0, 0, 0, 3});
+    cache.OnToClient(14, {2});
+    std::vector<std::vector<uint8_t>> actors;
+    for (const Record& r : snapshotRecords(cache))
+        if (r.id == 13)
+            actors.push_back(r.body);
+    EXPECT_EQ(actors, (std::vector<std::vector<uint8_t>>{{4, 2, 0}}));
+}
+
 TEST(Replay, StateCacheKeepsLocalActors) {
     const std::vector<uint8_t> positiveChunk = {2, 6, 0, 5}; // (1, 3)
     using namespace perlin::entity;

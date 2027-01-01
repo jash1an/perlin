@@ -17,6 +17,9 @@ namespace perlin::screen {
           options(d.options), chat(d.chat), panorama(d.panorama), ports(d.ports) {}
 
     namespace {
+        // A world whose terrain is all drawn by then is shown, even without the place of the player.
+        constexpr std::chrono::seconds kSettledAfter{8};
+
         std::string LoadingTr(const char* key, const char* fallback,
                               const std::vector<std::string>& args = {}) {
             std::string s = args.empty() ? i18n::Tr(key) : i18n::Tr(key, args);
@@ -132,9 +135,12 @@ namespace perlin::screen {
             levelRenderer && levelRenderer->Blocks().Complete() && levelRenderer->TexturesLoaded() &&
             !levelRenderer->AssetsBusy() &&
             (levelRenderer->ServerBlocksSettled() || now - loading.startAt > std::chrono::seconds(90));
-        const bool placed = session->Loading().Initialized();
         const bool waitsForTerrain = session->Rules().waitsForSpawnTerrain;
         const auto waited = now - loading.startAt;
+        // Old recordings lack the terrain that the client had in its cache, which can be that around the
+        // player. Nothing sends it again.
+        const bool placed =
+            session->Loading().Initialized() || (session->Observers().replayMode && waited > kSettledAfter);
         if (waitsForTerrain ? assets && placed && freshChunks > 0 && SpawnTerrainReady(*session, waited, now)
                             : session::JavaWorldReady(assets, placed, session->Movement().Pose().known)) {
             loading.done = true;
@@ -181,7 +187,7 @@ namespace perlin::screen {
         const bool shown = uploaded && (ports.InSingleplayer() ||
                                         loading.transition.MayShow(session.NetLevel().HasBlocks(), now));
         const bool settled =
-            level.PendingMeshes() == 0 && level.MeshesInFlight() == 0 && waited > std::chrono::seconds(8);
+            level.PendingMeshes() == 0 && level.MeshesInFlight() == 0 && waited > kSettledAfter;
         if (!shown && !settled)
             return false;
         Log("startup", "Bedrock world ready after {} ms (spawn terrain uploaded: {})",

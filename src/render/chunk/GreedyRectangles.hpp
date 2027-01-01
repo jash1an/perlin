@@ -105,8 +105,7 @@ namespace perlin::mesh {
     // If a long rectangle cuts a continuous strip into two pieces at
     // either end, give that end to the strip. Validate every new cell
     // against its actual anchor, including the shortened stem.
-    template <class Matches>
-    void StitchEnds(RectanglePlan& plan, Matches& matches) {
+    template <class Matches> void StitchEnds(RectanglePlan& plan, Matches& matches) {
         std::array<uint8_t, 256> owner{};
         const auto mark = [&](unsigned i) {
             const auto r = plan.rectangles[i];

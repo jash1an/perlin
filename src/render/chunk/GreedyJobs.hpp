@@ -1,5 +1,5 @@
 #pragma once
-#include "GreedyRectangles.hpp"
+#include "render/chunk/GreedyRectangles.hpp"
 #include <atomic>
 #include <mutex>
 #include <span>
@@ -11,8 +11,7 @@ namespace perlin::mesh {
         FaceMask16 cells{}, right{}, down{};
         bool operator==(const FacePlane&) const = default;
 
-        template<class Match>
-        static FacePlane Make(const FaceMask16& cells, Match match) {
+        template <class Match> static FacePlane Make(const FaceMask16& cells, Match match) {
             FacePlane key{cells};
             for (unsigned y = 0; y < 16; ++y) {
                 unsigned across = cells[y] & (cells[y] >> 1);
@@ -112,8 +111,7 @@ namespace perlin::mesh {
             return true;
         }
 
-        template <class Match>
-        RectanglePlan Build(const FaceMask16& cells, Match match) {
+        template <class Match> RectanglePlan Build(const FaceMask16& cells, Match match) {
             if (!active.load(std::memory_order_relaxed))
                 return GreedyRectangles(cells, match);
             bool repeated = false;

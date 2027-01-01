@@ -1,5 +1,5 @@
 #pragma once
-#include "client/systems/gfx/GreedyJobs.hpp"
+#include "render/chunk/GreedyJobs.hpp"
 #include <conduit/device.hpp>
 #include <conduit/shader_library.hpp>
 #include <cstring>
@@ -8,8 +8,7 @@
 namespace perlin::gpu {
     class GreedyCompute {
     public:
-        bool Init(conduit::device& device, const conduit::shader_library& library,
-                  bool ownFrame = false) {
+        bool Init(conduit::device& device, const conduit::shader_library& library, bool ownFrame = false) {
             using namespace conduit;
             dev = &device;
             independent = ownFrame;
@@ -21,7 +20,8 @@ namespace perlin::gpu {
             if (code.empty())
                 return false;
             shader = dev->create_shader({shader_stage::compute, shader_library::format_for(target), code,
-                                         shader_library::entry_for(shader_stage::compute, target), "greedy terrain"});
+                                         shader_library::entry_for(shader_stage::compute, target),
+                                         "greedy terrain"});
             bind_layout_entry bindings[] = {{0, binding_type::storage_buffer, shader_stage::compute},
                                             {1, binding_type::storage_buffer_rw, shader_stage::compute}};
             layout = dev->create_bind_layout({bindings});
@@ -32,8 +32,8 @@ namespace perlin::gpu {
                 return false;
             pipeline = dev->create_compute_pipeline({shader, pipelineLayout, "greedy terrain"});
             input = dev->create_buffer({inputBytes, buffer_usage::storage, memory_class::upload, 4});
-            output = dev->create_buffer({bytes, buffer_usage::storage | buffer_usage::copy_src,
-                                         memory_class::gpu_only, 4});
+            output = dev->create_buffer(
+                {bytes, buffer_usage::storage | buffer_usage::copy_src, memory_class::gpu_only, 4});
             result = dev->create_buffer({bytes, buffer_usage::copy_dst, memory_class::readback});
             fence = dev->create_fence();
             if (!pipeline || !input || !output || !result || !fence)
@@ -105,7 +105,8 @@ namespace perlin::gpu {
                 std::memcpy(upload + i * 36 + 4, key.cells.data(), 32);
             }
             dev->flush(input, 0, used);
-            list->barrier(buffer_barrier{output, serial ? state::copy_src : state::undefined, state::shader_write});
+            list->barrier(
+                buffer_barrier{output, serial ? state::copy_src : state::undefined, state::shader_write});
             list->set_pipeline(pipeline);
             list->set_bind_group(0, group);
             list->push_constants(&count, sizeof(count));
@@ -122,7 +123,9 @@ namespace perlin::gpu {
             return true;
         }
 
-        bool Independent() const { return independent; }
+        bool Independent() const {
+            return independent;
+        }
 
         ~GreedyCompute() {
             mesh::greedyJobs.Enable(false);
@@ -152,7 +155,8 @@ namespace perlin::gpu {
 
     private:
         static constexpr unsigned capacity = 128, recordBytes = 129 * 4;
-        static constexpr unsigned bytes = capacity * recordBytes, inputBytes = capacity * (sizeof(mesh::FacePlane) + 4);
+        static constexpr unsigned bytes = capacity * recordBytes,
+                                  inputBytes = capacity * (sizeof(mesh::FacePlane) + 4);
         conduit::device* dev = nullptr;
         std::array<mesh::FacePlane, capacity> keys;
         conduit::buffer_handle input, output, result;

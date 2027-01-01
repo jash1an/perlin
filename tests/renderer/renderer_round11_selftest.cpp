@@ -1,4 +1,4 @@
-#include "client/systems/gfx/GreedyRectangles.hpp"
+#include "render/chunk/GreedyRectangles.hpp"
 #include "client/systems/renderer/chunk/DirtyMeshColumns.hpp"
 #include "client/systems/renderer/chunk/MeshDemandView.hpp"
 #include "client/systems/renderer/gpu/passes/PassFusionSearch.hpp"

@@ -1,4 +1,4 @@
-#include "client/systems/gfx/GreedyRectangles.hpp"
+#include "render/chunk/GreedyRectangles.hpp"
 #include "client/systems/renderer/gpu/terrain/TerrainVertexPacking.hpp"
 #include "client/systems/renderer/gpu/terrain/TerrainWorkPolicy.hpp"
 #include "client/systems/renderer/gpu/terrain/TerrainIndexPattern.hpp"

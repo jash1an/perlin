@@ -7,7 +7,7 @@
 #include <cstring>
 #include <cstdlib>
 #include "client/systems/gfx/Tessellator.hpp"
-#include "client/systems/gfx/GreedyJobs.hpp"
+#include "render/chunk/GreedyJobs.hpp"
 #include "client/systems/blocks/BlockLibrary.hpp"
 #include "util/Env.hpp"
 
@@ -93,8 +93,8 @@ namespace perlin {
             std::memcpy(&rhs, &b.entity, sizeof(rhs));
             return a.rgba == b.rgba && aPacked == bPacked && _mm_movemask_ps(_mm_cmpeq_ps(lhs, rhs)) == 15;
 #else
-            return a.rgba == b.rgba && a.light == b.light && a.tangent == b.tangent &&
-                   a.normal == b.normal && a.entity == b.entity && a.midU == b.midU && a.midV == b.midV;
+            return a.rgba == b.rgba && a.light == b.light && a.tangent == b.tangent && a.normal == b.normal &&
+                   a.entity == b.entity && a.midU == b.midU && a.midV == b.midV;
 #endif
         }
 
@@ -115,7 +115,8 @@ namespace perlin {
         // do not lie on one plane in every value (the two triangles would then differ from a bigger face).
         bool PlaneOf(const Vertex* const (&corners)[4], Plane& out, bool& flat) {
             const Vertex& first = *corners[0];
-            flat = SameFlat(first, *corners[1]) && SameFlat(first, *corners[2]) && SameFlat(first, *corners[3]);
+            flat =
+                SameFlat(first, *corners[1]) && SameFlat(first, *corners[2]) && SameFlat(first, *corners[3]);
             if (flat)
                 return true;
             for (int i = 1; i < 4; i++)
@@ -363,7 +364,8 @@ namespace perlin {
                     } shade[4];
                     if (!(code & kFlatCode)) {
                         for (unsigned corner = 0; corner < 4; ++corner) {
-                            const int other = cell + (corner & 1 ? w - 1 : 0) + (corner & 2 ? (h - 1) * 16 : 0);
+                            const int other =
+                                cell + (corner & 1 ? w - 1 : 0) + (corner & 2 ? (h - 1) * 16 : 0);
                             const auto& from = cornerOf(other, corner);
                             const unsigned dest = (order[cell] >> (2 * corner)) & 3;
                             shade[dest] = {from.rgba, from.light, from.tangent};

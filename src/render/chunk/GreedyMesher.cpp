@@ -1,6 +1,6 @@
 #include "render/chunk/GreedyMesher.hpp"
 
-#include "client/systems/gfx/GreedyJobs.hpp"
+#include "render/chunk/GreedyJobs.hpp"
 #include <bit>
 
 namespace perlin::render {
@@ -49,7 +49,8 @@ namespace perlin::render {
                     int x, y, z;
                     ColumnCoords(axis, p, q, depth, x, y, z);
                     out.push_back(PackedQuad::Make(x, y, z, rect.width, rect.height, face,
-                                                   static_cast<uint16_t>(key), static_cast<uint16_t>(key >> 16)));
+                                                   static_cast<uint16_t>(key),
+                                                   static_cast<uint16_t>(key >> 16)));
                 }
             }
         }
